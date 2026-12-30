@@ -21,6 +21,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Diagnose Expo dependencies
+        run: |
+          npx expo-doctor
+          npx expo-modules-autolinking resolve --platform android
+
       - name: Create or link Expo project
         run: npx eas-cli@latest project:init --non-interactive --force
         env:
