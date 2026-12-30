@@ -21,8 +21,8 @@ function Text({ style, ...props }) {
 
 const ORANGE = '#FF7518';
 const MUTED = '#96949a';
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://zgdltiejwlgbdajgscon.supabase.co';
+const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_7jJKGM01d1i0_rBDi_BtrQ_cnMxIuQP';
 const tabs = [
   { key: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { key: 'Scan', label: 'Scan', icon: 'scan-outline', activeIcon: 'scan' },
