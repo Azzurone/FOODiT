@@ -19,7 +19,7 @@ function Text({ style, ...props }) {
   return <NativeText {...props} style={[SYSTEM_FONT ? { fontFamily: SYSTEM_FONT } : null, style]} />;
 }
 
-const ORANGE = '#ff6b2c';
+const ORANGE = '#FF7518';
 const MUTED = '#96949a';
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
