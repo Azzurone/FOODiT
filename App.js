@@ -58,21 +58,24 @@ function HomeScreen({ onScan, onInsight }) {
     <ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
       <View style={styles.homeIntro}>
         <View style={styles.homeEyebrow}><View style={styles.eyebrowDot} /><Text style={styles.eyebrow}>FOOD LABEL INTELLIGENCE</Text></View>
-        <Text style={styles.homeHeadline}>Know what’s{ '\\n' }<Text style={styles.orange}>inside.</Text></Text>
+        <Text style={styles.homeHeadline}>Know what’s{ '\n' }<Text style={styles.orange}>inside.</Text></Text>
         <Text style={styles.homeSubline}>Every ingredient has a story. Know yours.</Text>
       </View>
       <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.homeScanCard, pressed && styles.pressed]}>
-        <View style={styles.homeScanTop}><Text style={styles.homeScanEyebrow}>START WITH THE LABEL</Text><View style={styles.homeScanIcon}><Ionicons name="scan-outline" size={27} color="#17100b" /></View></View>
-        <Text style={styles.homeScanTitle}>Look closer.{ '\\n' }Know better.</Text>
-        <View style={styles.homeScanBottom}><Text style={styles.homeScanAction}>Scan a food label</Text><View style={styles.homeScanArrow}><Ionicons name="arrow-up-right" size={20} color="#17100b" /></View></View>
+        <View style={styles.homeScanTop}><Text style={styles.homeScanEyebrow}>START WITH THE LABEL</Text><View style={styles.homeScanIcon}><Ionicons name="scan-outline" size={27} color="#fff" /></View></View>
+        <Text style={styles.homeScanTitle}>Look closer.{ '\n' }Know better.</Text>
+        <View style={styles.homeScanBottom}><Text style={styles.homeScanAction}>Scan a food label</Text><View style={styles.homeScanArrow}><Ionicons name="arrow-up-right" size={20} color="#fff" /></View></View>
       </Pressable>
       <View style={styles.homeSectionHead}><View><Text style={styles.homeSectionKicker}>WHAT YOU CAN DISCOVER</Text><Text style={styles.homeSectionTitle}>The full picture.</Text></View><Ionicons name="sparkles-outline" size={21} color={ORANGE} /></View>
-      <View style={styles.homeFeatureList}>
-        {insights.map((item, index) => (
-          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.homeFeatureRow, pressed && styles.pressed]}>
-            <View style={styles.homeFeatureIcon}><MaterialCommunityIcons name={item.icon} size={21} color={ORANGE} /></View>
-            <View style={styles.homeFeatureCopy}><Text style={styles.homeFeatureTitle}>{item.title}</Text><Text style={styles.homeFeatureDetail}>{item.detail}</Text></View>
-            <Ionicons name="chevron-forward" size={18} color="#77747c" />
+      <View style={styles.homeFeatureGrid}>
+        {insights.map((item) => (
+          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.homeFeatureCard, pressed && styles.pressed]}>
+            <View style={styles.homeFeatureCardTop}>
+              <View style={styles.homeFeatureIcon}><MaterialCommunityIcons name={item.icon} size={21} color={ORANGE} /></View>
+              <Ionicons name="arrow-up-right" size={17} color="#77747c" />
+            </View>
+            <Text style={styles.homeFeatureTitle}>{item.title}</Text>
+            <Text style={styles.homeFeatureDetail}>{item.detail}</Text>
           </Pressable>
         ))}
       </View>
@@ -417,17 +420,18 @@ const styles = StyleSheet.create({
   homeSubline: { color: '#a6a3a8', fontSize: 12, marginTop: 8 },
   homeScanCard: { minHeight: 222, padding: 21, borderRadius: 25, backgroundColor: ORANGE, overflow: 'hidden' },
   homeScanTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  homeScanEyebrow: { color: '#4a210d', fontSize: 9, letterSpacing: 1.1, fontWeight: '900' },
-  homeScanIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.34)', alignItems: 'center', justifyContent: 'center' },
-  homeScanTitle: { color: '#190e09', fontSize: 29, lineHeight: 33, letterSpacing: -1.2, fontWeight: '900', marginTop: 12 },
+  homeScanEyebrow: { color: '#fff', fontSize: 9, letterSpacing: 1.1, fontWeight: '900' },
+  homeScanIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  homeScanTitle: { color: '#fff', fontSize: 29, lineHeight: 33, letterSpacing: -1.2, fontWeight: '900', marginTop: 12 },
   homeScanBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
-  homeScanAction: { color: '#190e09', fontSize: 12, fontWeight: '900' },
-  homeScanArrow: { width: 35, height: 35, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' },
+  homeScanAction: { color: '#fff', fontSize: 12, fontWeight: '900' },
+  homeScanArrow: { width: 35, height: 35, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   homeSectionHead: { marginTop: 31, marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   homeSectionKicker: { color: '#96949a', fontSize: 8, letterSpacing: 1.4, fontWeight: '900' },
   homeSectionTitle: { color: '#f5f3f1', fontSize: 23, fontWeight: '900', letterSpacing: -0.8, marginTop: 6 },
-  homeFeatureList: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
-  homeFeatureRow: { minHeight: 76, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 13, borderBottomWidth: 1, borderBottomColor: '#29292d' },
+  homeFeatureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  homeFeatureCard: { width: '48.3%', minHeight: 137, padding: 14, borderRadius: 19, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', justifyContent: 'space-between' },
+  homeFeatureCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   homeFeatureIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center' },
   homeFeatureCopy: { flex: 1, gap: 4 },
   homeFeatureTitle: { color: '#f5f3f1', fontSize: 12, fontWeight: '800' },
