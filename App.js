@@ -37,9 +37,12 @@ function PrimaryButton({ title, icon, onPress }) {
 
 function HomeScreen({ onScan, onInsight }) {
   const insights = [
-    { icon: 'flask-outline', title: 'Ingredient intelligence', detail: 'Understand what each ingredient does.' },
-    { icon: 'shield-check-outline', title: 'Allergen awareness', detail: 'Bring declared allergens into focus.' },
-    { icon: 'clock-outline', title: 'Storage guidance', detail: 'Find the storage instructions on-pack.' },
+    { icon: 'flask-outline', title: 'Ingredients', detail: 'What each ingredient does.', body: 'Understand the role of each listed ingredient, distinguish common functions from evidence-backed claims, and flag information that cannot be verified from the label.' },
+    { icon: 'chart-box-outline', title: 'Nutrition', detail: 'Make sense of the numbers.', body: 'Review the nutrition values printed on the package, their serving basis, and the nutrients that are actually declared.' },
+    { icon: 'shield-check-outline', title: 'Allergens', detail: 'Spot declared allergen warnings.', body: 'Identify allergens declared on the package and highlight precautionary statements such as “may contain”. Always check the physical package before eating.' },
+    { icon: 'clock-outline', title: 'Storage & dates', detail: 'Read storage and date guidance.', body: 'Extract storage instructions and date information printed on the package. FOODDiT will not invent a shelf life when the label does not provide one.' },
+    { icon: 'text-search', title: 'Claims check', detail: 'Look beyond front-pack promises.', body: 'Separate marketing language from information that can be checked against the package or reliable external evidence.' },
+    { icon: 'scan-text', title: 'Label clarity', detail: 'See what was and was not readable.', body: 'Review which details were clearly extracted, which need another photo, and which information is missing from the supplied images.' },
   ];
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -59,32 +62,40 @@ function HomeScreen({ onScan, onInsight }) {
       </Pressable>
 
       <View style={styles.sectionHeader}>
-        <View><Eyebrow>WHAT FOODDiT LOOKS FOR</Eyebrow><Text style={styles.sectionTitle}>More than a label.</Text></View>
+        <View><Eyebrow>WHAT FOODDiT LOOKS FOR</Eyebrow><Text style={styles.sectionTitle}>A deeper look at every label.</Text></View>
         <Ionicons name="sparkles-outline" size={20} color={ORANGE} />
       </View>
-      <View style={styles.insightList}>
-        {insights.map((item, index) => (
-          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.insightRow, index > 0 && styles.rowDivider, pressed && styles.pressed]}>
-            <View style={styles.insightIcon}><MaterialCommunityIcons name={item.icon} size={20} color={ORANGE} /></View>
-            <View style={styles.insightCopy}><Text style={styles.insightTitle}>{item.title}</Text><Text style={styles.insightDetail}>{item.detail}</Text></View>
-            <Ionicons name="chevron-forward" size={17} color="#aaa7ad" />
+      <View style={styles.featureGrid}>
+        {insights.map((item) => (
+          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.featureCard, pressed && styles.pressed]}>
+            <View style={styles.featureIcon}><MaterialCommunityIcons name={item.icon} size={22} color={ORANGE} /></View>
+            <Text style={styles.featureTitle}>{item.title}</Text>
+            <Text style={styles.featureDetail}>{item.detail}</Text>
+            <View style={styles.featureLink}><Text style={styles.featureLinkText}>Explore</Text><Ionicons name="arrow-forward" size={13} color={ORANGE} /></View>
           </Pressable>
         ))}
       </View>
+      <View style={styles.sectionHeader}>
+        <View><Eyebrow>FROM PHOTO TO UNDERSTANDING</Eyebrow><Text style={styles.sectionTitle}>Three simple steps.</Text></View>
+      </View>
+      <View style={styles.stepsCard}>
+        <View style={styles.stepRow}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>01</Text></View><View style={styles.stepCopy}><Text style={styles.stepTitle}>Capture the package</Text><Text style={styles.stepDetail}>Photograph the ingredients, nutrition panel and relevant dates.</Text></View></View>
+        <View style={styles.stepDivider} />
+        <View style={styles.stepRow}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>02</Text></View><View style={styles.stepCopy}><Text style={styles.stepTitle}>Read the fine print</Text><Text style={styles.stepDetail}>FOODDiT extracts visible label information and marks uncertainty.</Text></View></View>
+        <View style={styles.stepDivider} />
+        <View style={styles.stepRow}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>03</Text></View><View style={styles.stepCopy}><Text style={styles.stepTitle}>Understand the details</Text><Text style={styles.stepDetail}>Get a structured breakdown with evidence and clear limitations.</Text></View></View>
+      </View>
       <View style={styles.trustCard}>
         <Ionicons name="shield-checkmark-outline" size={20} color={ORANGE} />
-        <View style={styles.trustCopy}><Text style={styles.trustTitle}>Clarity, not false certainty.</Text><Text style={styles.trustDetail}>Missing information stays missing. Unverified claims stay unverified.</Text></View>
+        <View style={styles.trustCopy}><Text style={styles.trustTitle}>Clarity, not false certainty.</Text><Text style={styles.trustDetail}>Missing information stays missing. Unverified claims stay unverified. Always use the physical package for final safety checks.</Text></View>
       </View>
+      <View style={styles.bottomNote}><Text style={styles.bottomNoteTitle}>Made for the labels you actually find.</Text><Text style={styles.bottomNoteText}>Local brands, imported products, unfamiliar ingredients and packaging from around the world. No product catalogue required to begin reading a label.</Text></View>
     </ScrollView>
   );
 }
 
 function InsightScreen({ item, onBack, onScan }) {
-  const details = {
-    'Ingredient intelligence': 'FOODDiT will explain the role of each listed ingredient, distinguish common functions from evidence-backed claims, and flag information that cannot be verified from the label.',
-    'Allergen awareness': 'FOODDiT will identify allergens declared on the package and highlight precautionary statements such as “may contain”. Always check the physical package before eating.',
-    'Storage guidance': 'FOODDiT will extract storage instructions and date information printed on the package. It will not invent a shelf life when the label does not provide one.'
-  };
+  const details = { [item.title]: item.body || 'FOODDiT will show what can be read from the supplied label and clearly mark anything that cannot be confirmed.' };
   return <ScrollView contentContainerStyle={styles.content}>
     <Pressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE} /><Text style={styles.backText}>Back</Text></Pressable>
     <View style={styles.detailIcon}><MaterialCommunityIcons name={item.icon} size={26} color={ORANGE} /></View>
@@ -265,18 +276,36 @@ const styles = StyleSheet.create({
   heroTitle: { color: '#f6f5f3', marginTop: 17, marginBottom: 11, fontSize: 47, lineHeight: 51, letterSpacing: -2.8, fontWeight: '800' },
   orange: { color: ORANGE },
   subtitle: { color: '#a19fa4', fontSize: 13, lineHeight: 21, maxWidth: 340 },
-  scanHero: { minHeight: 207, padding: 22, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,107,44,0.2)', backgroundColor: '#1c1512', flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  scanHero: { minHeight: 207, padding: 22, borderRadius: 22, borderWidth: 1, borderColor: '#62301e', backgroundColor: '#24130d', flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   scanHeroCopy: { zIndex: 1, flex: 1 },
   scanKicker: { color: '#c5a393', fontSize: 8, letterSpacing: 1.05, fontWeight: '800' },
   scanHeroTitle: { color: '#f8f5f2', marginTop: 13, fontSize: 23, lineHeight: 28, letterSpacing: -0.8, fontWeight: '800' },
   scanAction: { color: ORANGE, marginTop: 17, fontSize: 11, fontWeight: '800' },
-  scanVisual: { width: 100, height: 100, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: '#382016', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '8deg' }] },
+  scanVisual: { width: 100, height: 100, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: '#3a1b10', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '8deg' }] },
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
   backText: { color: ORANGE, fontSize: 12, fontWeight: '800' },
   detailIcon: { width: 62, height: 62, borderRadius: 17, marginTop: 30, marginBottom: 22, backgroundColor: '#382016', alignItems: 'center', justifyContent: 'center' },
   detailBody: { color: '#c1bec3', fontSize: 14, lineHeight: 23, marginTop: 4, marginBottom: 25 },
   sectionHeader: { marginTop: 34, marginBottom: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: '#f5f3f1', marginTop: 7, fontSize: 22, fontWeight: '800', letterSpacing: -0.8 },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 11 },
+  featureCard: { width: '48%', minHeight: 160, padding: 14, borderRadius: 17, borderWidth: 1, borderColor: '#303034', backgroundColor: '#171719' },
+  featureIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#3a1b10', alignItems: 'center', justifyContent: 'center', marginBottom: 13 },
+  featureTitle: { color: '#f2f0ee', fontSize: 13, fontWeight: '800' },
+  featureDetail: { color: MUTED, fontSize: 10, lineHeight: 15, marginTop: 5, minHeight: 31 },
+  featureLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
+  featureLinkText: { color: ORANGE, fontSize: 10, fontWeight: '800' },
+  stepsCard: { paddingHorizontal: 16, paddingVertical: 5, borderRadius: 17, borderWidth: 1, borderColor: '#303034', backgroundColor: '#171719' },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 15 },
+  stepNumber: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#3a1b10', alignItems: 'center', justifyContent: 'center' },
+  stepNumberText: { color: ORANGE, fontSize: 11, fontWeight: '900' },
+  stepCopy: { flex: 1 },
+  stepTitle: { color: '#f2f0ee', fontSize: 12, fontWeight: '800' },
+  stepDetail: { color: MUTED, fontSize: 10, lineHeight: 15, marginTop: 4 },
+  stepDivider: { height: 1, backgroundColor: '#303034' },
+  bottomNote: { marginTop: 17, padding: 17, borderRadius: 16, backgroundColor: '#171719', borderWidth: 1, borderColor: '#303034' },
+  bottomNoteTitle: { color: '#f4f2f0', fontSize: 13, fontWeight: '800' },
+  bottomNoteText: { color: MUTED, fontSize: 10, lineHeight: 16, marginTop: 7 },
   insightList: { borderRadius: 17, borderWidth: 1, borderColor: '#29292c', backgroundColor: '#151517', overflow: 'hidden' },
   insightRow: { minHeight: 72, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 13 },
   rowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
@@ -284,13 +313,13 @@ const styles = StyleSheet.create({
   insightCopy: { flex: 1, gap: 4 },
   insightTitle: { color: '#f2f0ee', fontSize: 11, fontWeight: '800' },
   insightDetail: { color: MUTED, fontSize: 9, lineHeight: 14 },
-  trustCard: { marginTop: 17, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,107,44,0.14)', backgroundColor: '#1d1511', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  trustCard: { marginTop: 17, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,107,44,0.14)', backgroundColor: '#24130d', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   trustCopy: { flex: 1 },
   trustTitle: { color: '#f2f0ee', fontSize: 10, fontWeight: '800' },
   trustDetail: { color: MUTED, marginTop: 5, fontSize: 9, lineHeight: 15 },
   pageHeading: { paddingTop: 33, paddingBottom: 23 },
-  cameraPanel: { minHeight: 310, borderRadius: 21, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.17)', backgroundColor: 'rgba(255,255,255,0.025)', alignItems: 'center', justifyContent: 'center', padding: 22 },
-  cameraRing: { width: 64, height: 64, borderRadius: 20, marginBottom: 17, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: 'rgba(255,107,44,0.12)', alignItems: 'center', justifyContent: 'center' },
+  cameraPanel: { minHeight: 310, borderRadius: 21, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.17)', backgroundColor: '#141416', alignItems: 'center', justifyContent: 'center', padding: 22 },
+  cameraRing: { width: 64, height: 64, borderRadius: 20, marginBottom: 17, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: '#3a1b10', alignItems: 'center', justifyContent: 'center' },
   cameraTitle: { color: '#f5f3f1', fontSize: 15, fontWeight: '800' },
   cameraSubtitle: { color: MUTED, marginTop: 7, fontSize: 10, textAlign: 'center' },
   cameraButton: { marginTop: 21, paddingHorizontal: 17, paddingVertical: 12, borderRadius: 11, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -312,8 +341,8 @@ const styles = StyleSheet.create({
   reportSummary: { color: '#d1ced2', fontSize: 12, lineHeight: 19, marginTop: 14 },
   reportHeading: { color: ORANGE, fontSize: 9, fontWeight: '800', marginTop: 16, marginBottom: 7 },
   reportLine: { color: '#e2dfe2', fontSize: 11, lineHeight: 18, marginBottom: 5 },
-  reportSafety: { color: '#c6b7ad', fontSize: 10, lineHeight: 16, marginTop: 18, padding: 12, backgroundColor: '#21160f', borderRadius: 10 },
-  analysisNotice: { flexDirection: 'row', gap: 11, alignItems: 'flex-start', backgroundColor: '#21160f', borderWidth: 1, borderColor: '#63351f', borderRadius: 13, padding: 14, marginTop: 14 },
+  reportSafety: { color: '#c6b7ad', fontSize: 10, lineHeight: 16, marginTop: 18, padding: 12, backgroundColor: '#2b160e', borderRadius: 10 },
+  analysisNotice: { flexDirection: 'row', gap: 11, alignItems: 'flex-start', backgroundColor: '#2b160e', borderWidth: 1, borderColor: '#63351f', borderRadius: 13, padding: 14, marginTop: 14 },
   analysisNoticeTitle: { color: '#fff', fontSize: 13, fontWeight: '800', marginBottom: 5 },
   analysisNoticeText: { color: '#c9b9ae', fontSize: 12, lineHeight: 18 },
   cameraError: { color: '#ff9b78', backgroundColor: '#2a1711', borderRadius: 10, padding: 12, marginTop: 12, fontSize: 11, lineHeight: 17 },
@@ -322,7 +351,7 @@ const styles = StyleSheet.create({
   privacy: { paddingTop: 13, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.075)', flexDirection: 'row', alignItems: 'center', gap: 8 },
   privacyText: { flex: 1, color: '#77747b', fontSize: 9 },
   emptyPage: { flex: 1, justifyContent: 'center', paddingTop: 40 },
-  emptyIcon: { width: 58, height: 58, borderRadius: 19, marginTop: 35, borderWidth: 1, borderColor: 'rgba(255,107,44,0.2)', backgroundColor: 'rgba(255,107,44,0.12)', alignItems: 'center', justifyContent: 'center' },
+  emptyIcon: { width: 58, height: 58, borderRadius: 19, marginTop: 35, borderWidth: 1, borderColor: 'rgba(255,107,44,0.2)', backgroundColor: '#3a1b10', alignItems: 'center', justifyContent: 'center' },
   emptyDescription: { color: MUTED, maxWidth: 340, marginBottom: 20, fontSize: 12, lineHeight: 21 },
   tabBar: { minHeight: Platform.OS === 'ios' ? 62 : 65, paddingTop: 8, paddingBottom: Platform.OS === 'ios' ? 3 : 8, paddingHorizontal: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.09)', backgroundColor: '#121214', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   tabItem: { minWidth: 62, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
