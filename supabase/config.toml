@@ -1,0 +1,2 @@
+[functions.analyze-label]
+verify_jwt = true
