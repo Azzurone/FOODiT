@@ -93,7 +93,7 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onRemove, cameraError }) {
+function ScanScreen({ image, onChoose, onRemove, cameraError, analysisMessage, onAnalyse }) {
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.pageHeading}>
@@ -114,12 +114,13 @@ function ScanScreen({ image, onChoose, onRemove, cameraError }) {
           <Image source={{ uri: image }} style={styles.previewImage} resizeMode="contain" />
           <View style={styles.photoStatus}><View style={styles.statusDot} /><Text style={styles.photoStatusText}>PHOTO ADDED</Text></View>
           <View style={styles.uploadActions}>
-            <PrimaryButton title="Analyse label" icon="sparkles" onPress={() => Alert.alert('Analysis not connected', 'This native app foundation can capture and preview label photos. OCR and evidence-backed analysis still need a secure backend integration.')} />
+            <PrimaryButton title="Analyse label" icon="sparkles" onPress={onAnalyse} />
             <Pressable onPress={onRemove} style={styles.removeButton}><Ionicons name="close" size={16} color="#aaa7ad" /><Text style={styles.removeText}>Remove</Text></Pressable>
           </View>
         </View>
       )}
       {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
+      {analysisMessage ? <View style={styles.analysisNotice}><Ionicons name="information-circle-outline" size={19} color={ORANGE} /><View style={{ flex: 1 }}><Text style={styles.analysisNoticeTitle}>Analysis isn't connected yet</Text><Text style={styles.analysisNoticeText}>{analysisMessage}</Text></View></View> : null}
       <View style={styles.guidance}><Ionicons name="information-circle-outline" size={17} color={ORANGE} /><Text style={styles.guidanceText}>Keep the full text in frame, avoid glare, and use good lighting. For a complete analysis, include the ingredients and nutrition panels.</Text></View>
       <View style={styles.privacy}><Ionicons name="shield-checkmark-outline" size={16} color="#77bd8d" /><Text style={styles.privacyText}>Your photo is previewed on this device. No analysis is sent to a server.</Text></View>
     </ScrollView>
@@ -144,9 +145,11 @@ function AppContent() {
   const [image, setImage] = useState(null);
   const [selectedInsight, setSelectedInsight] = useState(null);
   const [cameraError, setCameraError] = useState('');
+  const [analysisMessage, setAnalysisMessage] = useState('');
 
   async function chooseImage(useCamera) {
     setCameraError('');
+    setAnalysisMessage('');
     try {
       if (useCamera && Platform.OS !== 'web') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -195,7 +198,7 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => setImage(null)} cameraError={cameraError} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => { setImage(null); setAnalysisMessage(''); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={() => setAnalysisMessage('Your photo is ready, but FOODDiT does not yet have its OCR and food-analysis service connected. No results have been generated or guessed.')} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
@@ -273,6 +276,9 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#190e09', fontSize: 11, fontWeight: '800' },
   removeButton: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
   removeText: { color: '#aaa7ad', fontSize: 10, fontWeight: '700' },
+  analysisNotice: { flexDirection: 'row', gap: 11, alignItems: 'flex-start', backgroundColor: '#21160f', borderWidth: 1, borderColor: '#63351f', borderRadius: 13, padding: 14, marginTop: 14 },
+  analysisNoticeTitle: { color: '#fff', fontSize: 13, fontWeight: '800', marginBottom: 5 },
+  analysisNoticeText: { color: '#c9b9ae', fontSize: 12, lineHeight: 18 },
   cameraError: { color: '#ff9b78', backgroundColor: '#2a1711', borderRadius: 10, padding: 12, marginTop: 12, fontSize: 11, lineHeight: 17 },
   guidance: { marginTop: 17, paddingVertical: 13, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   guidanceText: { flex: 1, color: '#a09da3', fontSize: 9, lineHeight: 16 },
