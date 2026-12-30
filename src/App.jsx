@@ -1,35 +1,39 @@
 import { useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowRight, Camera, Check, ChevronDown, ChevronRight,
-  CircleHelp, Clock3, FileImage, FlaskConical, Info, Leaf, Menu,
-  Plus, ScanLine, ShieldCheck, Sparkles, Upload, X
+  Apple, Camera, ChevronRight, Clock3, FileText, FlaskConical,
+  Home, Info, ScanLine, ShieldCheck, Sparkles, UserRound, X
 } from 'lucide-react';
 
-const features = [
-  { icon: FlaskConical, title: 'Ingredient intelligence', text: 'Understand what each ingredient does and what the evidence says.' },
-  { icon: ShieldCheck, title: 'Allergen awareness', text: 'Bring declared allergens and cross-contact warnings into focus.' },
-  { icon: Clock3, title: 'Storage clarity', text: 'Find the storage guidance actually printed on the package.' },
+const tabs = [
+  { id: 'Home', label: 'Home', icon: Home },
+  { id: 'Scan', label: 'Scan', icon: ScanLine },
+  { id: 'Saved', label: 'Saved', icon: Apple },
+  { id: 'Profile', label: 'Profile', icon: UserRound },
 ];
 
-function Brand({ compact = false }) {
-  return <span className={compact ? 'brand brand-small' : 'brand'} aria-label="FOODDiT">
-    <span>FOOD</span><span className="brand-orange">DiT</span>
-  </span>;
+const insightCards = [
+  { icon: FlaskConical, title: 'Ingredient intelligence', detail: 'Understand what each ingredient does.' },
+  { icon: ShieldCheck, title: 'Allergen awareness', detail: 'Bring declared allergens into focus.' },
+  { icon: Clock3, title: 'Storage guidance', detail: 'Find the storage instructions on-pack.' },
+];
+
+function Brand() {
+  return <span className="brand" aria-label="FOODDiT"><span>FOOD</span><span className="brand-orange">DiT</span></span>;
 }
 
 function App() {
   const inputRef = useRef(null);
+  const [activeTab, setActiveTab] = useState('Home');
   const [photo, setPhoto] = useState(null);
   const [fileName, setFileName] = useState('');
-  const [activeTab, setActiveTab] = useState('Scan');
-  const [showDetails, setShowDetails] = useState(false);
+  const [showPrototypeNote, setShowPrototypeNote] = useState(false);
 
   function handleFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
     if (photo) URL.revokeObjectURL(photo);
     setPhoto(URL.createObjectURL(file));
     setFileName(file.name);
-    setShowDetails(false);
+    setShowPrototypeNote(false);
     setActiveTab('Scan');
   }
 
@@ -37,118 +41,123 @@ function App() {
     if (photo) URL.revokeObjectURL(photo);
     setPhoto(null);
     setFileName('');
+    setShowPrototypeNote(false);
     if (inputRef.current) inputRef.current.value = '';
+  }
+
+  function openScanner() {
+    setActiveTab('Scan');
+    requestAnimationFrame(() => document.getElementById('scan-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <a className="brand-link" href="#" aria-label="FOODDiT home"><Brand /></a>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          {['Home', 'Scan', 'Discover', 'Compare', 'My Food'].map(item =>
-            <button key={item} className={activeTab === item ? 'nav-link active' : 'nav-link'} onClick={() => setActiveTab(item)}>{item}</button>
-          )}
-        </nav>
-        <button className="profile-button" aria-label="Open profile"><span> A </span></button>
-        <button className="mobile-menu" aria-label="Open navigation"><Menu size={21} /></button>
+      <header className="app-header">
+        <a href="#" className="brand-link" aria-label="FOODDiT home" onClick={() => setActiveTab('Home')}><Brand /></a>
+        <button className="header-avatar" aria-label="Profile"><UserRound size={18} /></button>
       </header>
 
-      <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-dot" /> FOOD INTELLIGENCE, DECODED</div>
-            <h1>Know what’s<br /> <span>really inside.</span></h1>
-            <p className="hero-description">One photo of the label. A clearer picture of what you’re eating.</p>
-            <div className="hero-actions">
-              <button className="primary-button" onClick={() => inputRef.current?.click()}>
-                <ScanLine size={18} /> Scan a food label <ArrowRight size={17} />
-              </button>
-              <span className="micro-note"><ShieldCheck size={14} /> Label-first. Evidence-aware.</span>
-            </div>
-          </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-            <div className="scan-card">
-              <div className="scan-card-top"><span className="live-dot" /> LABEL PREVIEW <span className="scan-corners">⌜　⌝</span></div>
-              <div className="mock-label">
-                <div className="mock-label-brand">NOURISH<span>+</span></div>
-                <div className="mock-label-line" />
-                <div className="mock-label-title">Nutrition<br />Information</div>
-                <div className="nutrition-line"><span>Energy</span><b>412 kcal</b></div>
-                <div className="nutrition-line"><span>Protein</span><b>12.4 g</b></div>
-                <div className="nutrition-line"><span>Total sugars</span><b>8.2 g</b></div>
-                <div className="nutrition-line"><span>Sodium</span><b>340 mg</b></div>
-                <div className="mock-label-foot">ILLUSTRATIVE LABEL · NOT A REAL PRODUCT</div>
+      <main className="main-content">
+        {activeTab === 'Home' && (
+          <>
+            <section className="welcome-block">
+              <div className="eyebrow"><span className="eyebrow-dot" /> FOOD INTELLIGENCE</div>
+              <h1>Know what’s<br /><span>really inside.</span></h1>
+              <p>Every ingredient has a story. Know yours.</p>
+            </section>
+
+            <button className="scan-hero-card" onClick={openScanner}>
+              <div className="scan-hero-copy">
+                <span className="scan-card-kicker">YOUR NEXT SCAN STARTS HERE</span>
+                <strong>Take a closer<br />look at your food.</strong>
+                <span className="scan-card-action">Scan a label <span className="action-arrow">↗</span></span>
               </div>
-              <div className="scan-sweep" />
+              <div className="scan-hero-visual"><div className="scan-focus"><ScanLine size={39} strokeWidth={1.35} /></div><span className="visual-glow" /></div>
+            </button>
+
+            <section className="home-section">
+              <div className="section-title-row"><div><span className="eyebrow">WHAT FOODDiT LOOKS FOR</span><h2>More than a label.</h2></div><Sparkles className="section-sparkle" size={19} /></div>
+              <div className="insight-list">
+                {insightCards.map(({ icon: Icon, title, detail }) => (
+                  <article className="insight-row" key={title}>
+                    <span className="insight-icon"><Icon size={19} /></span>
+                    <span className="insight-copy"><b>{title}</b><small>{detail}</small></span>
+                    <ChevronRight size={17} className="row-chevron" />
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section className="trust-card">
+              <span className="trust-icon"><ShieldCheck size={20} /></span>
+              <div><b>Clarity, not false certainty.</b><p>Missing information stays missing. Unverified claims stay unverified.</p></div>
+            </section>
+          </>
+        )}
+
+        {activeTab === 'Scan' && (
+          <section className="scan-workspace" id="scan-workspace">
+            <div className="page-heading">
+              <span className="eyebrow">LABEL SCANNER</span>
+              <h1>Let’s read<br /><span>the fine print.</span></h1>
+              <p>Photograph the ingredients list or nutrition panel on your package.</p>
             </div>
-            <div className="floating-chip chip-top"><Sparkles size={14} /> Ingredient insights</div>
-            <div className="floating-chip chip-bottom"><span className="chip-check"><Check size={12} /></span> Label detected</div>
-          </div>
-        </section>
 
-        <section className="scan-section" id="scan">
-          <div className="section-heading">
-            <div><div className="eyebrow">START WITH THE PACKAGE</div><h2>Your label. <span>Decoded.</span></h2></div>
-            <p>Photograph the ingredients or nutrition panel. FOODDiT starts with what the manufacturer actually declares.</p>
-          </div>
-
-          <div className={photo ? 'upload-panel has-photo' : 'upload-panel'}>
             {!photo ? (
-              <button className="upload-inner" onClick={() => inputRef.current?.click()} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); handleFile(e.dataTransfer.files?.[0]); }}>
-                <span className="upload-icon"><Camera size={25} /></span>
-                <strong>Drop a label photo here</strong>
-                <span className="upload-subtitle">or choose an image from your device</span>
-                <span className="upload-cta"><Upload size={16} /> Choose photo</span>
-                <span className="upload-formats">JPG, PNG or WEBP · Multiple label sides can be added later</span>
+              <button className="camera-panel" onClick={() => inputRef.current?.click()}>
+                <span className="camera-ring"><Camera size={27} /></span>
+                <b>Add a label photo</b>
+                <small>Use your camera or choose an existing image.</small>
+                <span className="camera-button"><Camera size={17} /> Open camera</span>
+                <span className="camera-secondary">You can add more sides after the first photo.</span>
               </button>
             ) : (
-              <div className="photo-preview">
-                <div className="preview-image-wrap"><img src={photo} alt="Uploaded food label preview" /></div>
-                <div className="preview-info">
-                  <div className="eyebrow"><span className="eyebrow-dot" /> PHOTO ADDED</div>
-                  <h3>Label image ready.</h3>
-                  <p>{fileName}</p>
-                  <div className="preview-actions">
-                    <button className="primary-button compact" onClick={() => setShowDetails(true)}><Sparkles size={16} /> Continue</button>
-                    <button className="text-button" onClick={clearPhoto}><X size={15} /> Remove</button>
-                  </div>
-                  {showDetails && <div className="prototype-notice"><Info size={16} /><span><b>Analysis service not connected.</b> The image preview works, but OCR and AI analysis have not been integrated yet. No product facts have been generated.</span></div>}
+              <div className="uploaded-card">
+                <div className="uploaded-image"><img src={photo} alt="Uploaded food package label" /></div>
+                <div className="uploaded-meta"><span className="status-dot" /> PHOTO ADDED</div>
+                <b className="uploaded-name">{fileName}</b>
+                <div className="uploaded-actions">
+                  <button className="orange-button" onClick={() => setShowPrototypeNote(true)}><Sparkles size={16} /> Analyse label</button>
+                  <button className="quiet-button" onClick={clearPhoto}><X size={16} /> Remove</button>
                 </div>
+                {showPrototypeNote && <div className="prototype-note"><Info size={17} /><p><b>Analysis isn't connected yet.</b><br />The photo is uploaded locally for this prototype. OCR and AI analysis still need to be integrated.</p></div>}
               </div>
             )}
-          </div>
-          <input ref={inputRef} className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={e => handleFile(e.target.files?.[0])} />
-          <div className="scan-footnote"><Info size={14} /> For best results, photograph the full ingredients list and nutrition panel in good lighting.</div>
-        </section>
 
-        <section className="feature-section">
-          <div className="eyebrow">MORE THAN A NUTRITION SCANNER</div>
-          <h2>Look beyond the numbers.</h2>
-          <p className="feature-intro">A food label is a starting point. The context is what makes it useful.</p>
-          <div className="feature-grid">
-            {features.map(({ icon: Icon, title, text }, i) => <article className="feature-card" key={title}>
-              <div className="feature-icon"><Icon size={20} /></div>
-              <div className="feature-number">0{i + 1}</div>
-              <h3>{title}</h3><p>{text}</p><ChevronRight className="feature-arrow" size={18} />
-            </article>)}
-          </div>
-        </section>
+            <div className="scan-guidance"><Info size={16} /><p>Keep the full text in frame, avoid glare, and use good lighting. For a complete analysis, include the ingredients and nutrition panels.</p></div>
+            <div className="privacy-note"><ShieldCheck size={16} /><span>Your photo stays in this preview. No analysis is sent to a server.</span></div>
+          </section>
+        )}
 
-        <section className="trust-strip">
-          <div className="trust-icon"><ShieldCheck size={21} /></div>
-          <div><b>Clarity, not false certainty.</b><span>Missing information stays missing. Unverified claims stay unverified.</span></div>
-          <ArrowRight size={18} className="trust-arrow" />
-        </section>
+        {activeTab === 'Saved' && (
+          <section className="empty-state-page">
+            <span className="eyebrow">YOUR FOOD LIBRARY</span>
+            <div className="empty-icon"><FileText size={28} /></div>
+            <h1>Your saved<br /><span>products.</span></h1>
+            <p>Products you analyse can live here, ready when you need them. Your library is not connected yet.</p>
+            <button className="orange-button" onClick={openScanner}><ScanLine size={17} /> Scan a product</button>
+          </section>
+        )}
+
+        {activeTab === 'Profile' && (
+          <section className="empty-state-page">
+            <span className="eyebrow">YOUR SETTINGS</span>
+            <div className="empty-icon"><UserRound size={28} /></div>
+            <h1>Your food<br /><span>preferences.</span></h1>
+            <p>Dietary preferences, allergies and privacy controls will be managed here. Profiles are not connected yet.</p>
+          </section>
+        )}
       </main>
 
-      <footer><Brand compact /><span>Every ingredient has a story. Know yours.</span><span className="footer-right">FOOD INTELLIGENCE PLATFORM · EARLY BUILD</span></footer>
+      <input ref={inputRef} className="file-input" type="file" accept="image/*" capture="environment" onChange={e => handleFile(e.target.files?.[0])} />
 
-      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-        <button className={activeTab === 'Home' ? 'selected' : ''} onClick={() => setActiveTab('Home')}><Leaf size={18} />Home</button>
-        <button className={activeTab === 'Scan' ? 'selected' : ''} onClick={() => { setActiveTab('Scan'); document.getElementById('scan')?.scrollIntoView({ behavior: 'smooth' }); }}><ScanLine size={19} />Scan</button>
-        <button className={activeTab === 'Discover' ? 'selected' : ''} onClick={() => setActiveTab('Discover')}><Sparkles size={18} />Discover</button>
-        <button className={activeTab === 'My Food' ? 'selected' : ''} onClick={() => setActiveTab('My Food')}><Clock3 size={18} />My Food</button>
+      <nav className="tab-bar" aria-label="Main navigation">
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button key={id} className={activeTab === id ? 'tab-item active' : 'tab-item'} onClick={() => setActiveTab(id)} aria-current={activeTab === id ? 'page' : undefined}>
+            <span className="tab-icon-wrap"><Icon size={20} strokeWidth={activeTab === id ? 2.25 : 1.8} /></span>
+            <span>{label}</span>
+          </button>
+        ))}
       </nav>
     </div>
   );
