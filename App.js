@@ -33,7 +33,7 @@ function PrimaryButton({ title, icon, onPress }) {
   );
 }
 
-function HomeScreen({ onScan }) {
+function HomeScreen({ onScan, onInsight }) {
   const insights = [
     { icon: 'flask-outline', title: 'Ingredient intelligence', detail: 'Understand what each ingredient does.' },
     { icon: 'shield-check-outline', title: 'Allergen awareness', detail: 'Bring declared allergens into focus.' },
@@ -62,11 +62,11 @@ function HomeScreen({ onScan }) {
       </View>
       <View style={styles.insightList}>
         {insights.map((item, index) => (
-          <View key={item.title} style={[styles.insightRow, index > 0 && styles.rowDivider]}>
+          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.insightRow, index > 0 && styles.rowDivider, pressed && styles.pressed]}>
             <View style={styles.insightIcon}><MaterialCommunityIcons name={item.icon} size={20} color={ORANGE} /></View>
             <View style={styles.insightCopy}><Text style={styles.insightTitle}>{item.title}</Text><Text style={styles.insightDetail}>{item.detail}</Text></View>
-            <Ionicons name="chevron-forward" size={17} color="#66646a" />
-          </View>
+            <Ionicons name="chevron-forward" size={17} color="#aaa7ad" />
+          </Pressable>
         ))}
       </View>
       <View style={styles.trustCard}>
@@ -75,6 +75,22 @@ function HomeScreen({ onScan }) {
       </View>
     </ScrollView>
   );
+}
+
+function InsightScreen({ item, onBack, onScan }) {
+  const details = {
+    'Ingredient intelligence': 'FOODDiT will explain the role of each listed ingredient, distinguish common functions from evidence-backed claims, and flag information that cannot be verified from the label.',
+    'Allergen awareness': 'FOODDiT will identify allergens declared on the package and highlight precautionary statements such as “may contain”. Always check the physical package before eating.',
+    'Storage guidance': 'FOODDiT will extract storage instructions and date information printed on the package. It will not invent a shelf life when the label does not provide one.'
+  };
+  return <ScrollView contentContainerStyle={styles.content}>
+    <Pressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE} /><Text style={styles.backText}>Back</Text></Pressable>
+    <View style={styles.detailIcon}><MaterialCommunityIcons name={item.icon} size={26} color={ORANGE} /></View>
+    <Eyebrow>FOODDiT INSIGHT</Eyebrow>
+    <Text style={styles.heroTitle}>{item.title}</Text>
+    <Text style={styles.detailBody}>{details[item.title]}</Text>
+    <PrimaryButton title="Scan a food label" icon="scan-outline" onPress={onScan} />
+  </ScrollView>;
 }
 
 function ScanScreen({ image, onChoose, onRemove }) {
@@ -103,6 +119,7 @@ function ScanScreen({ image, onChoose, onRemove }) {
           </View>
         </View>
       )}
+      {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
       <View style={styles.guidance}><Ionicons name="information-circle-outline" size={17} color={ORANGE} /><Text style={styles.guidanceText}>Keep the full text in frame, avoid glare, and use good lighting. For a complete analysis, include the ingredients and nutrition panels.</Text></View>
       <View style={styles.privacy}><Ionicons name="shield-checkmark-outline" size={16} color="#77bd8d" /><Text style={styles.privacyText}>Your photo is previewed on this device. No analysis is sent to a server.</Text></View>
     </ScrollView>
@@ -125,22 +142,42 @@ function PlaceholderScreen({ type, onScan }) {
 function AppContent() {
   const [activeTab, setActiveTab] = useState('Home');
   const [image, setImage] = useState(null);
+  const [selectedInsight, setSelectedInsight] = useState(null);
+  const [cameraError, setCameraError] = useState('');
 
   async function chooseImage(useCamera) {
-    const permission = useCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Permission needed', useCamera ? 'Allow camera access to photograph a food label.' : 'Allow photo access to select a food label.');
-      return;
+    setCameraError('');
+    try {
+      if (useCamera && Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setCameraError('Camera permission was not granted. Allow camera access in device settings, then try again.');
+          return;
+        }
+      }
+      if (!useCamera) {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted && Platform.OS !== 'web') {
+          setCameraError('Photo library permission was not granted. Check device settings and try again.');
+          return;
+        }
+      }
+      const result = useCamera
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
+      if (!result.canceled && result.assets?.[0]?.uri) setImage(result.assets[0].uri);
+    } catch (error) {
+      setCameraError(Platform.OS === 'web'
+        ? 'The browser could not open the camera picker. Try choosing a photo from your library.'
+        : 'The camera could not be opened. Check camera permission and try again.');
     }
-    const result = useCamera
-      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-    if (!result.canceled && result.assets?.[0]?.uri) setImage(result.assets[0].uri);
   }
 
   function openPhotoOptions() {
+    if (Platform.OS === 'web') {
+      chooseImage(true);
+      return;
+    }
     Alert.alert('Add a label photo', 'Choose how to add the package label.', [
       { text: 'Take photo', onPress: () => chooseImage(true) },
       { text: 'Photo library', onPress: () => chooseImage(false) },
@@ -156,7 +193,8 @@ function AppContent() {
         <Pressable onPress={() => setActiveTab('Profile')} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Profile"><Ionicons name="person-outline" size={18} color="#c9c7c5" /></Pressable>
       </View>
       <View style={styles.screen}>
-        {activeTab === 'Home' && <HomeScreen onScan={() => setActiveTab('Scan')} />}
+        {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
+        {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
         {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => setImage(null)} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
@@ -199,17 +237,21 @@ const styles = StyleSheet.create({
   scanKicker: { color: '#c5a393', fontSize: 8, letterSpacing: 1.05, fontWeight: '800' },
   scanHeroTitle: { color: '#f8f5f2', marginTop: 13, fontSize: 23, lineHeight: 28, letterSpacing: -0.8, fontWeight: '800' },
   scanAction: { color: ORANGE, marginTop: 17, fontSize: 11, fontWeight: '800' },
-  scanVisual: { width: 100, height: 100, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: 'rgba(255,107,44,0.08)', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '8deg' }] },
+  scanVisual: { width: 100, height: 100, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: '#382016', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '8deg' }] },
+  backButton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
+  backText: { color: ORANGE, fontSize: 12, fontWeight: '800' },
+  detailIcon: { width: 62, height: 62, borderRadius: 17, marginTop: 30, marginBottom: 22, backgroundColor: '#382016', alignItems: 'center', justifyContent: 'center' },
+  detailBody: { color: '#c1bec3', fontSize: 14, lineHeight: 23, marginTop: 4, marginBottom: 25 },
   sectionHeader: { marginTop: 34, marginBottom: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: '#f5f3f1', marginTop: 7, fontSize: 22, fontWeight: '800', letterSpacing: -0.8 },
-  insightList: { borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)', backgroundColor: 'rgba(255,255,255,0.025)', overflow: 'hidden' },
+  insightList: { borderRadius: 17, borderWidth: 1, borderColor: '#29292c', backgroundColor: '#151517', overflow: 'hidden' },
   insightRow: { minHeight: 72, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 13 },
   rowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
-  insightIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,107,44,0.12)', alignItems: 'center', justifyContent: 'center' },
+  insightIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#382016', alignItems: 'center', justifyContent: 'center' },
   insightCopy: { flex: 1, gap: 4 },
   insightTitle: { color: '#f2f0ee', fontSize: 11, fontWeight: '800' },
   insightDetail: { color: MUTED, fontSize: 9, lineHeight: 14 },
-  trustCard: { marginTop: 17, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,107,44,0.14)', backgroundColor: 'rgba(255,107,44,0.055)', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  trustCard: { marginTop: 17, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,107,44,0.14)', backgroundColor: '#1d1511', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   trustCopy: { flex: 1 },
   trustTitle: { color: '#f2f0ee', fontSize: 10, fontWeight: '800' },
   trustDetail: { color: MUTED, marginTop: 5, fontSize: 9, lineHeight: 15 },
@@ -231,6 +273,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#190e09', fontSize: 11, fontWeight: '800' },
   removeButton: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
   removeText: { color: '#aaa7ad', fontSize: 10, fontWeight: '700' },
+  cameraError: { color: '#ff9b78', backgroundColor: '#2a1711', borderRadius: 10, padding: 12, marginTop: 12, fontSize: 11, lineHeight: 17 },
   guidance: { marginTop: 17, paddingVertical: 13, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   guidanceText: { flex: 1, color: '#a09da3', fontSize: 9, lineHeight: 16 },
   privacy: { paddingTop: 13, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.075)', flexDirection: 'row', alignItems: 'center', gap: 8 },
