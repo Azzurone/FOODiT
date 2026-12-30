@@ -1,11 +1,22 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, Pressable, ScrollView, Image,
+  View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
   Platform, StatusBar, Alert
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+// iOS uses Apple's native San Francisco system typeface. Safari uses the same system stack.
+const SYSTEM_FONT = Platform.select({
+  ios: 'System',
+  web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif',
+  default: undefined,
+});
+
+function Text({ style, ...props }) {
+  return <NativeText {...props} style={[SYSTEM_FONT ? { fontFamily: SYSTEM_FONT } : null, style]} />;
+}
 
 const ORANGE = '#ff6b2c';
 const MUTED = '#96949a';
