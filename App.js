@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
   Platform, StatusBar, Alert, Linking
@@ -10,7 +10,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 // iOS uses Apple's native San Francisco system typeface. Safari uses the same system stack.
 const SYSTEM_FONT = Platform.select({
   ios: 'System',
-  web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif',
+  web: 'Montserrat, sans-serif',
   default: undefined,
 });
 
@@ -291,6 +291,17 @@ function AndroidDownloadGate() {
 }
 
 export default function App() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const id = 'fooddit-montserrat-font';
+    if (document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap';
+    document.head.appendChild(link);
+  }, []);
+
   const isAndroidBrowser = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   if (isAndroidBrowser) return <SafeAreaProvider><AndroidDownloadGate /></SafeAreaProvider>;
   return <SafeAreaProvider><AppContent /></SafeAreaProvider>;
