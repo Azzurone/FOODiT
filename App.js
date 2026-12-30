@@ -103,6 +103,35 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
   const [flashEnabled, setFlashEnabled] = useState(false);
+  const [permissionBusy, setPermissionBusy] = useState(false);
+  const [flashMessage, setFlashMessage] = useState('');
+
+  async function enableCamera() {
+    if (permissionBusy) return;
+    setPermissionBusy(true);
+    onPhotoError('');
+    try {
+      const result = await requestPermission();
+      if (!result?.granted) onPhotoError('Camera permission was not granted. Check your browser or Android app permissions and try again.');
+    } catch (error) {
+      onPhotoError(error?.message || 'Could not request camera permission. Open this app in Chrome or the installed FOODDiT app and allow camera access.');
+    } finally {
+      setPermissionBusy(false);
+    }
+  }
+
+  function toggleFlash() {
+    if (Platform.OS === 'web') {
+      setFlashMessage('Flash control is not supported by the browser camera. Use the installed Android app on a device with a torch.');
+      return;
+    }
+    if (!cameraReady) {
+      setFlashMessage('Wait until the camera preview is ready before changing the flash.');
+      return;
+    }
+    setFlashMessage('');
+    setFlashEnabled(value => !value);
+  }
 
   async function capturePhoto() {
     if (!cameraRef.current) return;
@@ -183,13 +212,13 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
   return (
     <View style={styles.cameraScreen}>
       {permission?.granted ? (
-        <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={flashEnabled} onCameraReady={() => setCameraReady(true)} onMountError={(event) => onPhotoError(event?.message || 'Camera could not start. Check browser camera permission.')} />
+        <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={Platform.OS !== 'web' && cameraReady && flashEnabled} onCameraReady={() => { setCameraReady(true); setFlashMessage(''); }} onMountError={(event) => onPhotoError(event?.message || 'Camera could not start. Check browser camera permission.')} />
       ) : (
         <View style={styles.cameraPermission}>
           <Ionicons name="camera-outline" size={42} color={ORANGE} />
           <Text style={styles.cameraPermissionTitle}>Camera access required</Text>
           <Text style={styles.cameraPermissionText}>Allow camera access to scan a food package.</Text>
-          <Pressable onPress={requestPermission} style={styles.permissionButton}><Text style={styles.permissionButtonText}>Enable camera</Text></Pressable>
+          <Pressable onPress={enableCamera} disabled={permissionBusy} style={styles.permissionButton}><Text style={styles.permissionButtonText}>{permissionBusy ? 'Requesting access…' : 'Enable camera'}</Text></Pressable>
         </View>
       )}
       <View style={styles.cameraShadeTop} />
@@ -210,10 +239,11 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
       <View style={styles.cameraBottom}>
         <Pressable onPress={onChoose} style={styles.cameraSideControl}><Ionicons name="images-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Gallery</Text></Pressable>
         <Pressable onPress={capturePhoto} style={styles.captureOuter}><View style={styles.captureInner}><Ionicons name="camera" size={28} color="#111" /></View></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={flashEnabled ? 'Turn flash off' : 'Turn flash on'} onPress={() => setFlashEnabled(value => !value)} style={styles.cameraSideControl}><Ionicons name={flashEnabled ? 'flash' : 'flash-outline'} size={23} color={flashEnabled ? ORANGE : '#fff'} /><Text style={styles.cameraControlLabel}>{flashEnabled ? 'Flash on' : 'Flash'}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={flashEnabled ? 'Turn flash off' : 'Turn flash on'} onPress={toggleFlash} style={styles.cameraSideControl}><Ionicons name={flashEnabled ? 'flash' : 'flash-outline'} size={23} color={flashEnabled ? ORANGE : '#fff'} /><Text style={styles.cameraControlLabel}>{flashEnabled ? 'Flash on' : 'Flash'}</Text></Pressable>
       </View>
       {image ? <Pressable onPress={onAnalyse} style={styles.quickAnalyse}><Text style={styles.quickAnalyseText}>{isAnalysing ? 'ANALYSING…' : 'ANALYSE CAPTURED LABEL'}</Text><Ionicons name="arrow-forward" size={17} color="#17100b" /></Pressable> : null}
       {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
+      {flashMessage ? <Text style={styles.cameraError}>{flashMessage}</Text> : null}
       {analysisMessage ? <Text style={styles.cameraError}>{analysisMessage}</Text> : null}
     </View>
   );
@@ -232,7 +262,7 @@ const discoveryFeatures = [
 function ExploreScreen({ onFeature }) {
   return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <Eyebrow dot>PRODUCT DISCOVERY</Eyebrow>
-    <Text style={styles.heroTitle}>Look beyond{ '\\n' }<Text style={styles.orange}>the label.</Text></Text>
+    <Text style={styles.heroTitle}>Look beyond{ '\n' }<Text style={styles.orange}>the label.</Text></Text>
     <Text style={styles.detailBody}>Tools to compare products, investigate claims and understand the details behind the packaging.</Text>
     <View style={styles.discoveryGrid}>
       {discoveryFeatures.map((item) => <Pressable key={item.title} onPress={() => onFeature(item)} style={({pressed}) => [styles.discoveryCard, pressed && styles.pressed]}>
@@ -252,7 +282,7 @@ function NearbyScreen() {
   }
   return <ScrollView contentContainerStyle={styles.content}>
     <Eyebrow dot>LOCATION-AWARE DISCOVERY</Eyebrow>
-    <Text style={styles.heroTitle}>Better finds,{ '\\n' }<Text style={styles.orange}>closer by.</Text></Text>
+    <Text style={styles.heroTitle}>Better finds,{ '\n' }<Text style={styles.orange}>closer by.</Text></Text>
     <Text style={styles.detailBody}>Find nearby grocery stores and supermarkets, then compare alternatives against the criteria that matter to you.</Text>
     <View style={styles.nearbyMapCard}>
       <View style={styles.nearbyMapIcon}><Ionicons name="map-outline" size={34} color={ORANGE} /></View>
@@ -268,7 +298,7 @@ function NearbyScreen() {
 function PantryScreen({ onScan }) {
   return <ScrollView contentContainerStyle={styles.content}>
     <Eyebrow dot>SMART PANTRY</Eyebrow>
-    <Text style={styles.heroTitle}>Know what’s{ '\\n' }<Text style={styles.orange}>in stock.</Text></Text>
+    <Text style={styles.heroTitle}>Know what’s{ '\n' }<Text style={styles.orange}>in stock.</Text></Text>
     <Text style={styles.detailBody}>Keep a record of scanned products, package dates and storage guidance in one place.</Text>
     <View style={styles.pantryCard}>
       <View style={styles.pantryIcon}><Ionicons name="file-tray-stacked-outline" size={25} color={ORANGE}/></View>
