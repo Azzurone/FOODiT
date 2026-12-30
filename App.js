@@ -1,0 +1,246 @@
+import React, { useState } from 'react';
+import {
+  View, Text, StyleSheet, Pressable, ScrollView, Image,
+  Platform, StatusBar, Alert
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+const ORANGE = '#ff6b2c';
+const MUTED = '#96949a';
+const tabs = [
+  { key: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
+  { key: 'Scan', label: 'Scan', icon: 'scan-outline', activeIcon: 'scan' },
+  { key: 'Saved', label: 'Saved', icon: 'bookmark-outline', activeIcon: 'bookmark' },
+  { key: 'Profile', label: 'Profile', icon: 'person-circle-outline', activeIcon: 'person-circle' },
+];
+
+function Brand() {
+  return <Text accessibilityLabel="FOODDiT" style={styles.brand}>FOOD<Text style={styles.brandOrange}>DiT</Text></Text>;
+}
+
+function Eyebrow({ children, dot = false }) {
+  return <View style={styles.eyebrowRow}>{dot && <View style={styles.eyebrowDot} />}<Text style={styles.eyebrow}>{children}</Text></View>;
+}
+
+function PrimaryButton({ title, icon, onPress }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={17} color="#190e09" />
+      <Text style={styles.primaryButtonText}>{title}</Text>
+    </Pressable>
+  );
+}
+
+function HomeScreen({ onScan }) {
+  const insights = [
+    { icon: 'flask-outline', title: 'Ingredient intelligence', detail: 'Understand what each ingredient does.' },
+    { icon: 'shield-check-outline', title: 'Allergen awareness', detail: 'Bring declared allergens into focus.' },
+    { icon: 'clock-outline', title: 'Storage guidance', detail: 'Find the storage instructions on-pack.' },
+  ];
+  return (
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View style={styles.welcome}>
+        <Eyebrow dot>FOOD INTELLIGENCE</Eyebrow>
+        <Text style={styles.heroTitle}>Know what’s{ '\n' }<Text style={styles.orange}>really inside.</Text></Text>
+        <Text style={styles.subtitle}>Every ingredient has a story. Know yours.</Text>
+      </View>
+
+      <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.scanHero, pressed && styles.pressed]}>
+        <View style={styles.scanHeroCopy}>
+          <Text style={styles.scanKicker}>YOUR NEXT SCAN STARTS HERE</Text>
+          <Text style={styles.scanHeroTitle}>Take a closer{ '\n' }look at your food.</Text>
+          <Text style={styles.scanAction}>Scan a label  ↗</Text>
+        </View>
+        <View style={styles.scanVisual}><Ionicons name="scan-outline" size={43} color={ORANGE} /></View>
+      </Pressable>
+
+      <View style={styles.sectionHeader}>
+        <View><Eyebrow>WHAT FOODDiT LOOKS FOR</Eyebrow><Text style={styles.sectionTitle}>More than a label.</Text></View>
+        <Ionicons name="sparkles-outline" size={20} color={ORANGE} />
+      </View>
+      <View style={styles.insightList}>
+        {insights.map((item, index) => (
+          <View key={item.title} style={[styles.insightRow, index > 0 && styles.rowDivider]}>
+            <View style={styles.insightIcon}><MaterialCommunityIcons name={item.icon} size={20} color={ORANGE} /></View>
+            <View style={styles.insightCopy}><Text style={styles.insightTitle}>{item.title}</Text><Text style={styles.insightDetail}>{item.detail}</Text></View>
+            <Ionicons name="chevron-forward" size={17} color="#66646a" />
+          </View>
+        ))}
+      </View>
+      <View style={styles.trustCard}>
+        <Ionicons name="shield-checkmark-outline" size={20} color={ORANGE} />
+        <View style={styles.trustCopy}><Text style={styles.trustTitle}>Clarity, not false certainty.</Text><Text style={styles.trustDetail}>Missing information stays missing. Unverified claims stay unverified.</Text></View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function ScanScreen({ image, onChoose, onRemove }) {
+  return (
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View style={styles.pageHeading}>
+        <Eyebrow>LABEL SCANNER</Eyebrow>
+        <Text style={styles.heroTitle}>Let’s read{ '\n' }<Text style={styles.orange}>the fine print.</Text></Text>
+        <Text style={styles.subtitle}>Photograph the ingredients list or nutrition panel on your package.</Text>
+      </View>
+      {!image ? (
+        <Pressable onPress={onChoose} style={({ pressed }) => [styles.cameraPanel, pressed && styles.pressed]} accessibilityRole="button">
+          <View style={styles.cameraRing}><Ionicons name="camera-outline" size={29} color={ORANGE} /></View>
+          <Text style={styles.cameraTitle}>Add a label photo</Text>
+          <Text style={styles.cameraSubtitle}>Use your camera or choose an existing image.</Text>
+          <View style={styles.cameraButton}><Ionicons name="camera" size={17} color="#190e09" /><Text style={styles.cameraButtonText}>Open camera</Text></View>
+          <Text style={styles.cameraHint}>You can add more sides after the first photo.</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.uploadCard}>
+          <Image source={{ uri: image }} style={styles.previewImage} resizeMode="contain" />
+          <View style={styles.photoStatus}><View style={styles.statusDot} /><Text style={styles.photoStatusText}>PHOTO ADDED</Text></View>
+          <View style={styles.uploadActions}>
+            <PrimaryButton title="Analyse label" icon="sparkles" onPress={() => Alert.alert('Analysis not connected', 'This native app foundation can capture and preview label photos. OCR and evidence-backed analysis still need a secure backend integration.')} />
+            <Pressable onPress={onRemove} style={styles.removeButton}><Ionicons name="close" size={16} color="#aaa7ad" /><Text style={styles.removeText}>Remove</Text></Pressable>
+          </View>
+        </View>
+      )}
+      <View style={styles.guidance}><Ionicons name="information-circle-outline" size={17} color={ORANGE} /><Text style={styles.guidanceText}>Keep the full text in frame, avoid glare, and use good lighting. For a complete analysis, include the ingredients and nutrition panels.</Text></View>
+      <View style={styles.privacy}><Ionicons name="shield-checkmark-outline" size={16} color="#77bd8d" /><Text style={styles.privacyText}>Your photo is previewed on this device. No analysis is sent to a server.</Text></View>
+    </ScrollView>
+  );
+}
+
+function PlaceholderScreen({ type, onScan }) {
+  const saved = type === 'Saved';
+  return (
+    <View style={[styles.content, styles.emptyPage]}>
+      <Eyebrow>{saved ? 'YOUR FOOD LIBRARY' : 'YOUR SETTINGS'}</Eyebrow>
+      <View style={styles.emptyIcon}><Ionicons name={saved ? 'document-text-outline' : 'person-outline'} size={29} color={ORANGE} /></View>
+      <Text style={styles.heroTitle}>{saved ? <>Your saved{ '\n' }<Text style={styles.orange}>products.</Text></> : <>Your food{ '\n' }<Text style={styles.orange}>preferences.</Text></>}</Text>
+      <Text style={styles.emptyDescription}>{saved ? 'Products you analyse can live here, ready when you need them. Your library is not connected yet.' : 'Dietary preferences, allergies and privacy controls will be managed here. Profiles are not connected yet.'}</Text>
+      {saved && <PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan} />}
+    </View>
+  );
+}
+
+function AppContent() {
+  const [activeTab, setActiveTab] = useState('Home');
+  const [image, setImage] = useState(null);
+
+  async function chooseImage(useCamera) {
+    const permission = useCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', useCamera ? 'Allow camera access to photograph a food label.' : 'Allow photo access to select a food label.');
+      return;
+    }
+    const result = useCamera
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
+    if (!result.canceled && result.assets?.[0]?.uri) setImage(result.assets[0].uri);
+  }
+
+  function openPhotoOptions() {
+    Alert.alert('Add a label photo', 'Choose how to add the package label.', [
+      { text: 'Take photo', onPress: () => chooseImage(true) },
+      { text: 'Photo library', onPress: () => chooseImage(false) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor="#09090a" />
+      <View style={styles.header}>
+        <Pressable onPress={() => setActiveTab('Home')} accessibilityRole="button" accessibilityLabel="FOODDiT home"><Brand /></Pressable>
+        <Pressable onPress={() => setActiveTab('Profile')} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Profile"><Ionicons name="person-outline" size={18} color="#c9c7c5" /></Pressable>
+      </View>
+      <View style={styles.screen}>
+        {activeTab === 'Home' && <HomeScreen onScan={() => setActiveTab('Scan')} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => setImage(null)} />}
+        {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
+      </View>
+      <View style={styles.tabBar}>
+        {tabs.map(tab => {
+          const active = activeTab === tab.key;
+          return (
+            <Pressable key={tab.key} onPress={() => setActiveTab(tab.key)} style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+              <Ionicons name={active ? tab.activeIcon : tab.icon} size={21} color={active ? ORANGE : '#77747c'} />
+              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return <SafeAreaProvider><AppContent /></SafeAreaProvider>;
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: '#09090a' },
+  screen: { flex: 1 },
+  header: { height: 59, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.07)', backgroundColor: '#101012' },
+  brand: { color: '#f8f7f5', fontSize: 25, fontWeight: '800', letterSpacing: -1.8 },
+  brandOrange: { color: ORANGE },
+  avatar: { width: 37, height: 37, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#1b1b1d', alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 22, paddingBottom: 28 },
+  welcome: { paddingTop: 37, paddingBottom: 25 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  eyebrow: { color: '#a19fa4', fontSize: 9, letterSpacing: 1.45, fontWeight: '800' },
+  eyebrowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ORANGE },
+  heroTitle: { color: '#f6f5f3', marginTop: 17, marginBottom: 11, fontSize: 47, lineHeight: 51, letterSpacing: -2.8, fontWeight: '800' },
+  orange: { color: ORANGE },
+  subtitle: { color: '#a19fa4', fontSize: 13, lineHeight: 21, maxWidth: 340 },
+  scanHero: { minHeight: 207, padding: 22, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,107,44,0.2)', backgroundColor: '#1c1512', flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  scanHeroCopy: { zIndex: 1, flex: 1 },
+  scanKicker: { color: '#c5a393', fontSize: 8, letterSpacing: 1.05, fontWeight: '800' },
+  scanHeroTitle: { color: '#f8f5f2', marginTop: 13, fontSize: 23, lineHeight: 28, letterSpacing: -0.8, fontWeight: '800' },
+  scanAction: { color: ORANGE, marginTop: 17, fontSize: 11, fontWeight: '800' },
+  scanVisual: { width: 100, height: 100, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: 'rgba(255,107,44,0.08)', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '8deg' }] },
+  sectionHeader: { marginTop: 34, marginBottom: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: { color: '#f5f3f1', marginTop: 7, fontSize: 22, fontWeight: '800', letterSpacing: -0.8 },
+  insightList: { borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)', backgroundColor: 'rgba(255,255,255,0.025)', overflow: 'hidden' },
+  insightRow: { minHeight: 72, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 13 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
+  insightIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,107,44,0.12)', alignItems: 'center', justifyContent: 'center' },
+  insightCopy: { flex: 1, gap: 4 },
+  insightTitle: { color: '#f2f0ee', fontSize: 11, fontWeight: '800' },
+  insightDetail: { color: MUTED, fontSize: 9, lineHeight: 14 },
+  trustCard: { marginTop: 17, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,107,44,0.14)', backgroundColor: 'rgba(255,107,44,0.055)', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  trustCopy: { flex: 1 },
+  trustTitle: { color: '#f2f0ee', fontSize: 10, fontWeight: '800' },
+  trustDetail: { color: MUTED, marginTop: 5, fontSize: 9, lineHeight: 15 },
+  pageHeading: { paddingTop: 33, paddingBottom: 23 },
+  cameraPanel: { minHeight: 310, borderRadius: 21, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.17)', backgroundColor: 'rgba(255,255,255,0.025)', alignItems: 'center', justifyContent: 'center', padding: 22 },
+  cameraRing: { width: 64, height: 64, borderRadius: 20, marginBottom: 17, borderWidth: 1, borderColor: 'rgba(255,107,44,0.25)', backgroundColor: 'rgba(255,107,44,0.12)', alignItems: 'center', justifyContent: 'center' },
+  cameraTitle: { color: '#f5f3f1', fontSize: 15, fontWeight: '800' },
+  cameraSubtitle: { color: MUTED, marginTop: 7, fontSize: 10, textAlign: 'center' },
+  cameraButton: { marginTop: 21, paddingHorizontal: 17, paddingVertical: 12, borderRadius: 11, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cameraButtonText: { color: '#190e09', fontSize: 11, fontWeight: '800' },
+  cameraHint: { color: '#77747b', marginTop: 17, fontSize: 9 },
+  uploadCard: { padding: 14, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.075)', backgroundColor: '#151517' },
+  previewImage: { width: '100%', height: 240, borderRadius: 12, backgroundColor: '#080809' },
+  photoStatus: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 15 },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#68c68a' },
+  photoStatusText: { color: '#9e9ba0', fontSize: 8, letterSpacing: 1, fontWeight: '800' },
+  uploadActions: { marginTop: 17, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  primaryButton: { minHeight: 42, paddingHorizontal: 15, borderRadius: 11, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  primaryButtonText: { color: '#190e09', fontSize: 11, fontWeight: '800' },
+  removeButton: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  removeText: { color: '#aaa7ad', fontSize: 10, fontWeight: '700' },
+  guidance: { marginTop: 17, paddingVertical: 13, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  guidanceText: { flex: 1, color: '#a09da3', fontSize: 9, lineHeight: 16 },
+  privacy: { paddingTop: 13, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.075)', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  privacyText: { flex: 1, color: '#77747b', fontSize: 9 },
+  emptyPage: { flex: 1, justifyContent: 'center', paddingTop: 40 },
+  emptyIcon: { width: 58, height: 58, borderRadius: 19, marginTop: 35, borderWidth: 1, borderColor: 'rgba(255,107,44,0.2)', backgroundColor: 'rgba(255,107,44,0.12)', alignItems: 'center', justifyContent: 'center' },
+  emptyDescription: { color: MUTED, maxWidth: 340, marginBottom: 20, fontSize: 12, lineHeight: 21 },
+  tabBar: { minHeight: Platform.OS === 'ios' ? 62 : 65, paddingTop: 8, paddingBottom: Platform.OS === 'ios' ? 3 : 8, paddingHorizontal: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.09)', backgroundColor: '#121214', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
+  tabItem: { minWidth: 62, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  tabLabel: { color: '#77747c', fontSize: 9, fontWeight: '700' },
+  tabLabelActive: { color: ORANGE },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
+});
