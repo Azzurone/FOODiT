@@ -175,7 +175,7 @@ function AppContent() {
         }
       }
       const result = useCamera
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.85, base64: true })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.85, base64: true });
       if (!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
