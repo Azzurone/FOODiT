@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "FOODDiT",
+    "slug": "fooddit",
+    "scheme": "fooddit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.azzurone.fooddit",
+      "infoPlist": {
+        "NSCameraUsageDescription": "FOODDiT uses the camera to photograph food packaging labels for analysis.",
+        "NSPhotoLibraryUsageDescription": "FOODDiT accesses selected label photos so you can analyse food packaging."
+      }
+    },
+    "android": {
+      "package": "com.azzurone.fooddit",
+      "permissions": ["CAMERA"]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "FOODDiT needs access to selected label photos.",
+          "cameraPermission": "FOODDiT uses the camera to photograph food labels."
+        }
+      ]
+    ]
+  }
+}
