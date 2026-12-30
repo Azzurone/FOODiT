@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
   Platform, StatusBar, Alert
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -117,39 +118,118 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onRemove, cameraError, analysisMessage, onAnalyse, isAnalysing, analysisResult }) {
-  return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.pageHeading}>
-        <Eyebrow>LABEL SCANNER</Eyebrow>
-        <Text style={styles.heroTitle}>Let’s read{ '\n' }<Text style={styles.orange}>the fine print.</Text></Text>
-        <Text style={styles.subtitle}>Photograph the ingredients list or nutrition panel on your package.</Text>
-      </View>
-      {!image ? (
-        <Pressable onPress={onChoose} style={({ pressed }) => [styles.cameraPanel, pressed && styles.pressed]} accessibilityRole="button">
-          <View style={styles.cameraRing}><Ionicons name="camera-outline" size={29} color={ORANGE} /></View>
-          <Text style={styles.cameraTitle}>Add a label photo</Text>
-          <Text style={styles.cameraSubtitle}>Use your camera or choose an existing image.</Text>
-          <View style={styles.cameraButton}><Ionicons name="camera" size={17} color="#190e09" /><Text style={styles.cameraButtonText}>Open camera</Text></View>
-          <Text style={styles.cameraHint}>You can add more sides after the first photo.</Text>
-        </Pressable>
-      ) : (
-        <View style={styles.uploadCard}>
-          <Image source={{ uri: image }} style={styles.previewImage} resizeMode="contain" />
-          <View style={styles.photoStatus}><View style={styles.statusDot} /><Text style={styles.photoStatusText}>PHOTO ADDED</Text></View>
-          <View style={styles.uploadActions}>
-            <PrimaryButton title={isAnalysing ? "Analysing…" : "Analyse label"} icon="sparkles" onPress={onAnalyse} />
-            <Pressable onPress={onRemove} style={styles.removeButton}><Ionicons name="close" size={16} color="#aaa7ad" /><Text style={styles.removeText}>Remove</Text></Pressable>
+function ScanScreen({ image, onChoose, onPhoto, onRemove, cameraError, analysisMessage, onAnalyse, isAnalysing, analysisResult, stage, setStage }) {
+  const cameraRef = useRef(null);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [cameraReady, setCameraReady] = useState(false);
+
+  async function capturePhoto() {
+    if (!cameraReady || !cameraRef.current) return;
+    try {
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.88, base64: true });
+      if (photo?.uri) onPhoto({ uri: photo.uri, base64: photo.base64, mimeType: 'image/jpeg' });
+    } catch (error) {
+      // The visible error is handled by the parent.
+    }
+  }
+
+  if (stage === 'analysis' && image) {
+    return (
+      <View style={styles.referenceScreen}>
+        <View style={styles.referenceTop}>
+          <Pressable onPress={() => setStage('scan')} style={styles.referenceRound}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+          <Text style={styles.referenceHeader}>Food Analysis</Text>
+          <Pressable onPress={onRemove} style={styles.referenceRound}><Ionicons name="settings-outline" size={19} color="#fff" /></Pressable>
+        </View>
+        <View style={styles.analysisImageWrap}>
+          <Image source={{ uri: image }} style={styles.analysisHeroImage} resizeMode="contain" />
+          <View style={[styles.floatTag, { top: '25%', left: '8%' }]}><Text style={styles.floatTagText}>INGREDIENTS</Text></View>
+          <View style={[styles.floatTag, { top: '48%', right: '7%' }]}><Text style={styles.floatTagText}>LABEL CHECK</Text></View>
+          <View style={[styles.floatTag, { bottom: '18%', left: '12%' }]}><Text style={styles.floatTagText}>NUTRITION</Text></View>
+        </View>
+        <Pressable onPress={() => setStage('results')} style={styles.analysisBottomCard}>
+          <Image source={{ uri: image }} style={styles.analysisThumb} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.analysisBottomTitle}>{analysisResult?.productName || 'Food label'}</Text>
+            <Text style={styles.analysisBottomMeta}>Analysis ready · View extracted details</Text>
           </View>
+          <View style={styles.analysisArrow}><Ionicons name="arrow-forward" size={21} color="#111" /></View>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (stage === 'results' && analysisResult) {
+    const nutrition = analysisResult.nutrition || [];
+    return (
+      <ScrollView style={styles.resultsScreen} contentContainerStyle={styles.resultsContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.resultsPhotoWrap}>
+          <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" />
+          <Pressable onPress={() => setStage('analysis')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+        </View>
+        <View style={styles.resultsSheet}>
+          <View style={styles.resultChips}><Text style={styles.resultChip}>FOOD LABEL</Text><Text style={styles.resultChip}>AI ANALYSIS</Text></View>
+          <Text style={styles.resultsTitle}>{analysisResult.productName || 'Food label analysis'}</Text>
+          <Text style={styles.resultsSubtitle}>{analysisResult.summary || 'Your label information has been extracted.'}</Text>
+          <View style={styles.nutritionGrid}>
+            {nutrition.slice(0, 3).map((item, index) => (
+              <View key={item.nutrient || index} style={[styles.nutritionTile, index === 1 && styles.nutritionTileOrange, index === 2 && styles.nutritionTileBlue]}>
+                <Text style={styles.nutritionName}>{item.nutrient}</Text>
+                <Text style={styles.nutritionValue}>{item.value}</Text>
+                <Text style={styles.nutritionBasis}>{item.basis || ''}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={styles.reportHeading}>INGREDIENTS</Text>
+          {(analysisResult.ingredients || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.name}: {x.purpose}</Text>)}
+          <Text style={styles.reportHeading}>ALLERGENS</Text>
+          {(analysisResult.allergens || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
+          <Text style={styles.reportHeading}>STORAGE & DATES</Text>
+          <Text style={styles.reportLine}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>
+          {(analysisResult.dateInformation || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
+          <Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text>
+          <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={styles.addMealButton}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  return (
+    <View style={styles.cameraScreen}>
+      {permission?.granted ? (
+        <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" onCameraReady={() => setCameraReady(true)} />
+      ) : (
+        <View style={styles.cameraPermission}>
+          <Ionicons name="camera-outline" size={42} color={ORANGE} />
+          <Text style={styles.cameraPermissionTitle}>Camera access required</Text>
+          <Text style={styles.cameraPermissionText}>Allow camera access to scan a food package.</Text>
+          <Pressable onPress={requestPermission} style={styles.permissionButton}><Text style={styles.permissionButtonText}>Enable camera</Text></Pressable>
         </View>
       )}
+      <View style={styles.cameraShadeTop} />
+      <View style={styles.cameraTopBar}>
+        <Pressable onPress={() => setStage('scan')} style={styles.referenceRound}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+        <Text style={styles.referenceHeader}>Food Analysis</Text>
+        <Pressable onPress={onChoose} style={styles.referenceRound}><Ionicons name="images-outline" size={19} color="#fff" /></Pressable>
+      </View>
+      <View style={styles.cameraCenter}>
+        <View style={styles.scanningPill}><View style={styles.scanningDot} /><Text style={styles.scanningText}>READY TO SCAN</Text></View>
+        <View style={styles.scanFrame}>
+          <View style={[styles.scanCorner, styles.cornerTL]} /><View style={[styles.scanCorner, styles.cornerTR]} />
+          <View style={[styles.scanCorner, styles.cornerBL]} /><View style={[styles.scanCorner, styles.cornerBR]} />
+          <View style={styles.scanLine} />
+        </View>
+        <Text style={styles.scanInstruction}>Fit the ingredients or nutrition label inside the frame</Text>
+      </View>
+      <View style={styles.cameraBottom}>
+        <Pressable onPress={onChoose} style={styles.cameraSideControl}><Ionicons name="images-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Gallery</Text></Pressable>
+        <Pressable onPress={capturePhoto} style={styles.captureOuter}><View style={styles.captureInner}><Ionicons name="camera" size={28} color="#111" /></View></Pressable>
+        <Pressable onPress={() => setStage('scan')} style={styles.cameraSideControl}><Ionicons name="flash-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Flash</Text></Pressable>
+      </View>
+      {image ? <Pressable onPress={onAnalyse} style={styles.quickAnalyse}><Text style={styles.quickAnalyseText}>{isAnalysing ? 'ANALYSING…' : 'ANALYSE CAPTURED LABEL'}</Text><Ionicons name="arrow-forward" size={17} color="#17100b" /></Pressable> : null}
       {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
-      {analysisMessage ? <View style={styles.analysisNotice}><Ionicons name="information-circle-outline" size={19} color={ORANGE} /><View style={{ flex: 1 }}><Text style={styles.analysisNoticeTitle}>FOODDiT</Text><Text style={styles.analysisNoticeText}>{analysisMessage}</Text></View></View> : null}
-      {isAnalysing ? <View style={styles.analysisNotice}><Text style={styles.analysisNoticeText}>Reading the package and preparing your report…</Text></View> : null}
-      {analysisResult ? <View style={styles.reportCard}><Text style={styles.reportTitle}>{analysisResult.productName || 'Food label report'}</Text><Text style={styles.reportConfidence}>CONFIDENCE: {(analysisResult.extractionConfidence || 'unknown').toUpperCase()}</Text><Text style={styles.reportSummary}>{analysisResult.summary}</Text><Text style={styles.reportHeading}>INGREDIENTS</Text>{(analysisResult.ingredients || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.name}: {x.purpose}</Text>)}<Text style={styles.reportHeading}>NUTRITION</Text>{(analysisResult.nutrition || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.nutrient}: {x.value} {x.basis}</Text>)}<Text style={styles.reportHeading}>ALLERGENS</Text>{(analysisResult.allergens || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}<Text style={styles.reportHeading}>PRECAUTIONARY STATEMENTS</Text>{(analysisResult.precautionaryStatements || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}<Text style={styles.reportHeading}>STORAGE</Text><Text style={styles.reportLine}>{analysisResult.storageInstructions || 'Not clearly shown.'}</Text><Text style={styles.reportHeading}>DATE INFORMATION</Text>{(analysisResult.dateInformation || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}<Text style={styles.reportHeading}>UNCLEAR OR MISSING</Text>{(analysisResult.unclearOrMissing || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}<Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text></View> : null}
-      <View style={styles.guidance}><Ionicons name="information-circle-outline" size={17} color={ORANGE} /><Text style={styles.guidanceText}>Keep the full text in frame, avoid glare, and use good lighting. For a complete analysis, include the ingredients and nutrition panels.</Text></View>
-      <View style={styles.privacy}><Ionicons name="shield-checkmark-outline" size={16} color="#77bd8d" /><Text style={styles.privacyText}>Your photo is sent to FOODDiT’s secure analysis service only when you tap Analyse label.</Text></View>
-    </ScrollView>
+      {analysisMessage ? <Text style={styles.cameraError}>{analysisMessage}</Text> : null}
+    </View>
   );
 }
 
@@ -176,6 +256,7 @@ function AppContent() {
   const [selectedInsight, setSelectedInsight] = useState(null);
   const [cameraError, setCameraError] = useState('');
   const [analysisMessage, setAnalysisMessage] = useState('');
+  const [scanStage, setScanStage] = useState('scan');
 
   async function chooseImage(useCamera) {
     setCameraError('');
@@ -204,6 +285,7 @@ function AppContent() {
         setImage(asset.uri);
         setImageBase64(asset.base64 || null);
         setImageMimeType(asset.mimeType || 'image/jpeg');
+        setScanStage('analysis');
       }
     } catch (error) {
       setCameraError(Platform.OS === 'web'
@@ -224,6 +306,7 @@ function AppContent() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'The analysis service returned an error.');
       setAnalysisResult(payload.result);
+      setScanStage('analysis');
     } catch (error) { setAnalysisMessage(error.message || 'Could not connect to FOODDiT analysis.'); }
     finally { setIsAnalysing(false); }
   }
@@ -250,7 +333,7 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhoto={(asset) => { setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('analysis'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
@@ -284,6 +367,67 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+
+  cameraScreen: { flex: 1, backgroundColor: '#09090a', overflow: 'hidden' },
+  cameraPermission: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#09090a' },
+  cameraPermissionTitle: { color: '#fff', fontSize: 19, fontWeight: '800', marginTop: 16 },
+  cameraPermissionText: { color: '#aaa', fontSize: 12, textAlign: 'center', marginTop: 8 },
+  permissionButton: { marginTop: 20, backgroundColor: ORANGE, paddingHorizontal: 22, paddingVertical: 13, borderRadius: 14 },
+  permissionButtonText: { color: '#160d08', fontWeight: '800' },
+  cameraShadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 100, backgroundColor: 'rgba(0,0,0,0.38)' },
+  cameraTopBar: { position: 'absolute', top: 12, left: 18, right: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  referenceRound: { width: 43, height: 43, borderRadius: 15, backgroundColor: 'rgba(45,45,49,0.88)', alignItems: 'center', justifyContent: 'center' },
+  referenceHeader: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  cameraCenter: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 },
+  scanningPill: { backgroundColor: ORANGE, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 16 },
+  scanningDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#1b1009' },
+  scanningText: { color: '#1b1009', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  scanFrame: { width: '100%', height: 300, maxWidth: 340, position: 'relative' },
+  scanCorner: { position: 'absolute', width: 58, height: 58, borderColor: '#fff' },
+  cornerTL: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 30 },
+  cornerTR: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 30 },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 30 },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 30 },
+  scanLine: { position: 'absolute', top: '50%', left: 8, right: 8, height: 2, backgroundColor: 'rgba(255,255,255,0.8)' },
+  scanInstruction: { color: '#fff', fontSize: 11, textAlign: 'center', marginTop: 20, textShadowColor: '#000', textShadowRadius: 5 },
+  cameraBottom: { position: 'absolute', bottom: 26, left: 30, right: 30, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cameraSideControl: { width: 58, alignItems: 'center', gap: 6 },
+  cameraControlLabel: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  captureOuter: { width: 82, height: 82, borderRadius: 41, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
+  captureInner: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  quickAnalyse: { position: 'absolute', bottom: 122, alignSelf: 'center', backgroundColor: ORANGE, paddingHorizontal: 17, paddingVertical: 13, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  quickAnalyseText: { color: '#17100b', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
+  referenceScreen: { flex: 1, backgroundColor: '#09090a', paddingHorizontal: 17, paddingTop: 12, paddingBottom: 15 },
+  referenceTop: { height: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  analysisImageWrap: { flex: 1, marginTop: 12, marginBottom: 12, position: 'relative', justifyContent: 'center', alignItems: 'center' },
+  analysisHeroImage: { width: '100%', height: '100%' },
+  floatTag: { position: 'absolute', backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  floatTagText: { color: '#111', fontSize: 9, fontWeight: '900' },
+  analysisBottomCard: { minHeight: 78, padding: 10, borderRadius: 22, backgroundColor: '#202024', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  analysisThumb: { width: 54, height: 54, borderRadius: 14, backgroundColor: '#333' },
+  analysisBottomTitle: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  analysisBottomMeta: { color: '#aaa', fontSize: 9, marginTop: 5 },
+  analysisArrow: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  resultsScreen: { flex: 1, backgroundColor: '#09090a' },
+  resultsContent: { paddingBottom: 24 },
+  resultsPhotoWrap: { height: 290, position: 'relative', backgroundColor: '#1a1a1c' },
+  resultsPhoto: { width: '100%', height: '100%' },
+  resultsBack: { position: 'absolute', top: 14, left: 16, width: 43, height: 43, borderRadius: 15, backgroundColor: 'rgba(30,30,32,0.8)', alignItems: 'center', justifyContent: 'center' },
+  resultsSheet: { marginTop: -25, borderTopLeftRadius: 29, borderTopRightRadius: 29, paddingHorizontal: 19, paddingTop: 24, paddingBottom: 28, backgroundColor: '#101012' },
+  resultChips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  resultChip: { color: '#ddd', fontSize: 8, letterSpacing: 1, fontWeight: '900', borderWidth: 1, borderColor: '#39393d', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
+  resultsTitle: { color: '#fff', fontSize: 25, lineHeight: 31, textAlign: 'center', fontWeight: '900', marginTop: 14 },
+  resultsSubtitle: { color: '#aaa', fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 7, marginBottom: 21 },
+  nutritionGrid: { flexDirection: 'row', gap: 8 },
+  nutritionTile: { flex: 1, minHeight: 115, borderRadius: 18, padding: 12, justifyContent: 'flex-end', backgroundColor: '#45494f' },
+  nutritionTileOrange: { backgroundColor: '#FF7518' },
+  nutritionTileBlue: { backgroundColor: '#1769c2' },
+  nutritionName: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  nutritionValue: { color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 5 },
+  nutritionBasis: { color: 'rgba(255,255,255,0.8)', fontSize: 8, marginTop: 2 },
+  addMealButton: { marginTop: 23, minHeight: 56, borderRadius: 17, backgroundColor: '#FF7518', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13 },
+  addMealText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+
   safeArea: { flex: 1, backgroundColor: '#09090a' },
   screen: { flex: 1 },
   header: { height: 59, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.07)', backgroundColor: '#101012' },
