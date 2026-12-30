@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
-  Platform, StatusBar, Alert
+  Platform, StatusBar, Alert, Linking
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -268,11 +268,42 @@ function AppContent() {
   );
 }
 
+const ANDROID_APK_URL = 'https://github.com/Azzurone/FOODiT/releases/latest/download/FOODDiT.apk';
+
+function AndroidDownloadGate() {
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor="#09090a" />
+      <View style={styles.androidGate}>
+        <Brand />
+        <View style={styles.androidGateIcon}><Ionicons name="phone-portrait-outline" size={34} color={ORANGE} /></View>
+        <Eyebrow dot>ANDROID VERSION</Eyebrow>
+        <Text style={styles.androidGateTitle}>FOODDiT belongs on your home screen.</Text>
+        <Text style={styles.androidGateBody}>The web version is unavailable on Android. Install the official FOODDiT Android app using the APK below.</Text>
+        <Pressable accessibilityRole="button" onPress={() => Linking.openURL(ANDROID_APK_URL)} style={({ pressed }) => [styles.androidGateButton, pressed && styles.pressed]}>
+          <Ionicons name="download-outline" size={19} color="#190e09" />
+          <Text style={styles.androidGateButtonText}>Download Android APK</Text>
+        </Pressable>
+        <Text style={styles.androidGateFootnote}>Only install FOODDiT from its official GitHub release.</Text>
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function App() {
+  const isAndroidBrowser = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  if (isAndroidBrowser) return <SafeAreaProvider><AndroidDownloadGate /></SafeAreaProvider>;
   return <SafeAreaProvider><AppContent /></SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({
+  androidGate: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, backgroundColor: '#09090a' },
+  androidGateIcon: { width: 76, height: 76, borderRadius: 24, marginTop: 54, marginBottom: 28, backgroundColor: '#24130d', borderWidth: 1, borderColor: '#62301e', alignItems: 'center', justifyContent: 'center' },
+  androidGateTitle: { color: '#f6f5f3', fontSize: 35, lineHeight: 40, letterSpacing: -1.8, fontWeight: '800', textAlign: 'center', marginTop: 18, marginBottom: 12 },
+  androidGateBody: { color: '#a19fa4', fontSize: 14, lineHeight: 22, textAlign: 'center', maxWidth: 330 },
+  androidGateButton: { minHeight: 52, paddingHorizontal: 22, paddingVertical: 14, borderRadius: 14, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 28, width: '100%', maxWidth: 330 },
+  androidGateButtonText: { color: '#190e09', fontSize: 13, fontWeight: '800' },
+  androidGateFootnote: { color: '#77747b', fontSize: 10, lineHeight: 16, textAlign: 'center', marginTop: 16 },
   safeArea: { flex: 1, backgroundColor: '#09090a' },
   screen: { flex: 1 },
   header: { height: 59, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.07)', backgroundColor: '#101012' },
