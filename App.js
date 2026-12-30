@@ -118,18 +118,24 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onPhoto, onRemove, cameraError, analysisMessage, onAnalyse, isAnalysing, analysisResult, stage, setStage }) {
+function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraError, analysisMessage, onAnalyse, isAnalysing, analysisResult, stage, setStage }) {
   const cameraRef = useRef(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
+  const [flashEnabled, setFlashEnabled] = useState(false);
 
   async function capturePhoto() {
-    if (!cameraReady || !cameraRef.current) return;
+    if (!cameraRef.current) return;
+    if (!cameraReady) {
+      onPhotoError('Camera is still starting. Wait a moment and try again.');
+      return;
+    }
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.88, base64: true });
       if (photo?.uri) onPhoto({ uri: photo.uri, base64: photo.base64, mimeType: 'image/jpeg' });
+      else onPhotoError('The camera did not return a photo. Please try again.');
     } catch (error) {
-      // The visible error is handled by the parent.
+      onPhotoError(error?.message || 'Could not capture the photo. Check camera permission and try again.');
     }
   }
 
@@ -197,7 +203,7 @@ function ScanScreen({ image, onChoose, onPhoto, onRemove, cameraError, analysisM
   return (
     <View style={styles.cameraScreen}>
       {permission?.granted ? (
-        <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" onCameraReady={() => setCameraReady(true)} />
+        <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={flashEnabled} onCameraReady={() => setCameraReady(true)} onMountError={(event) => onPhotoError(event?.message || 'Camera could not start. Check browser camera permission.')} />
       ) : (
         <View style={styles.cameraPermission}>
           <Ionicons name="camera-outline" size={42} color={ORANGE} />
@@ -212,7 +218,7 @@ function ScanScreen({ image, onChoose, onPhoto, onRemove, cameraError, analysisM
         <Text style={styles.referenceHeader}>Food Analysis</Text>
         <Pressable onPress={onChoose} style={styles.referenceRound}><Ionicons name="images-outline" size={19} color="#fff" /></Pressable>
       </View>
-      <View style={styles.cameraCenter}>
+      <View pointerEvents="box-none" style={styles.cameraCenter}>
         <View style={styles.scanningPill}><View style={styles.scanningDot} /><Text style={styles.scanningText}>READY TO SCAN</Text></View>
         <View style={styles.scanFrame}>
           <View style={[styles.scanCorner, styles.cornerTL]} /><View style={[styles.scanCorner, styles.cornerTR]} />
@@ -224,7 +230,7 @@ function ScanScreen({ image, onChoose, onPhoto, onRemove, cameraError, analysisM
       <View style={styles.cameraBottom}>
         <Pressable onPress={onChoose} style={styles.cameraSideControl}><Ionicons name="images-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Gallery</Text></Pressable>
         <Pressable onPress={capturePhoto} style={styles.captureOuter}><View style={styles.captureInner}><Ionicons name="camera" size={28} color="#111" /></View></Pressable>
-        <Pressable onPress={() => setStage('scan')} style={styles.cameraSideControl}><Ionicons name="flash-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Flash</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={flashEnabled ? 'Turn flash off' : 'Turn flash on'} onPress={() => setFlashEnabled(value => !value)} style={styles.cameraSideControl}><Ionicons name={flashEnabled ? 'flash' : 'flash-outline'} size={23} color={flashEnabled ? ORANGE : '#fff'} /><Text style={styles.cameraControlLabel}>{flashEnabled ? 'Flash on' : 'Flash'}</Text></Pressable>
       </View>
       {image ? <Pressable onPress={onAnalyse} style={styles.quickAnalyse}><Text style={styles.quickAnalyseText}>{isAnalysing ? 'ANALYSING…' : 'ANALYSE CAPTURED LABEL'}</Text><Ionicons name="arrow-forward" size={17} color="#17100b" /></Pressable> : null}
       {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
@@ -333,7 +339,7 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhoto={(asset) => { setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
