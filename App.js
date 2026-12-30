@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
-  Platform, StatusBar, Alert
+  Platform, StatusBar, Alert, Linking
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -26,8 +26,9 @@ const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 const tabs = [
   { key: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { key: 'Scan', label: 'Scan', icon: 'scan-outline', activeIcon: 'scan' },
-  { key: 'Saved', label: 'Saved', icon: 'bookmark-outline', activeIcon: 'bookmark' },
-  { key: 'Profile', label: 'Profile', icon: 'person-circle-outline', activeIcon: 'person-circle' },
+  { key: 'Explore', label: 'Explore', icon: 'compass-outline', activeIcon: 'compass' },
+  { key: 'Nearby', label: 'Nearby', icon: 'location-outline', activeIcon: 'location' },
+  { key: 'Pantry', label: 'Pantry', icon: 'file-tray-stacked-outline', activeIcon: 'file-tray-stacked' },
 ];
 
 function Brand() {
@@ -218,6 +219,67 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
   );
 }
 
+
+const discoveryFeatures = [
+  { icon: 'git-compare-outline', title: 'Product Compare', detail: 'Compare labels side by side.', body: 'Compare two or more scanned products across ingredients, nutrition values, allergens, serving sizes and declared claims. FOODDiT should explain each difference rather than assign an unexplained winner.' },
+  { icon: 'fingerprint', title: 'Product DNA', detail: 'A complete product profile.', body: 'Build a structured profile from the package: ingredient list, nutrition panel, allergens, additives, claims, origin and label confidence. Declared facts and independently verified information stay separate.' },
+  { icon: 'scan-circle-outline', title: 'Label Change Detection', detail: 'Spot changes between packs.', body: 'Compare two label scans and highlight changes in ingredients, nutrition, allergen statements, serving sizes and packaging claims. The app should show exactly what changed and when each scan was made.' },
+  { icon: 'shield-check-outline', title: 'Claim Check', detail: 'Examine marketing claims.', body: 'Check claims such as natural, high-protein or no added sugar against the visible label and credible evidence. A claim is not treated as proof simply because it is printed on a package.' },
+  { icon: 'graph-outline', title: 'Ingredient Graph', detail: 'See ingredient connections.', body: 'Explore ingredient functions, common names, related additives and available evidence. Unverified links and uncertain interpretations must be clearly labelled.' },
+  { icon: 'chatbubble-ellipses-outline', title: 'Ask FOODDiT', detail: 'Ask questions about a label.', body: 'Ask questions about the scanned product and receive answers grounded in the extracted label and cited evidence. FOODDiT should say when the package does not provide enough information.' },
+  { icon: 'analytics-outline', title: 'Evidence Scorecard', detail: 'Understand the trade-offs.', body: 'Show a transparent scorecard across user-selected criteria such as ingredient preferences, declared allergens, nutrition and evidence quality. Avoid a universal health score or unexplained ranking.' },
+];
+function ExploreScreen({ onFeature }) {
+  return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <Eyebrow dot>PRODUCT DISCOVERY</Eyebrow>
+    <Text style={styles.heroTitle}>Look beyond{ '\\n' }<Text style={styles.orange}>the label.</Text></Text>
+    <Text style={styles.detailBody}>Tools to compare products, investigate claims and understand the details behind the packaging.</Text>
+    <View style={styles.discoveryGrid}>
+      {discoveryFeatures.map((item) => <Pressable key={item.title} onPress={() => onFeature(item)} style={({pressed}) => [styles.discoveryCard, pressed && styles.pressed]}>
+        <View style={styles.discoveryIcon}><Ionicons name={item.icon} size={22} color={ORANGE} /></View>
+        <Text style={styles.discoveryTitle}>{item.title}</Text>
+        <Text style={styles.discoveryDetail}>{item.detail}</Text>
+        <View style={styles.discoveryMore}><Text style={styles.discoveryMoreText}>Explore feature</Text><Ionicons name="arrow-up-right" size={15} color={ORANGE} /></View>
+      </Pressable>)}
+    </View>
+  </ScrollView>;
+}
+function NearbyScreen() {
+  async function openNearbyStores() {
+    const query = encodeURIComponent('grocery stores and supermarkets near me');
+    const url = Platform.OS === 'ios' ? 'maps://?q=' + query : 'https://www.google.com/maps/search/?api=1&query=' + query;
+    try { await Linking.openURL(url); } catch (_) { await Linking.openURL('https://www.google.com/maps/search/?api=1&query=' + query); }
+  }
+  return <ScrollView contentContainerStyle={styles.content}>
+    <Eyebrow dot>LOCATION-AWARE DISCOVERY</Eyebrow>
+    <Text style={styles.heroTitle}>Better finds,{ '\\n' }<Text style={styles.orange}>closer by.</Text></Text>
+    <Text style={styles.detailBody}>Find nearby grocery stores and supermarkets, then compare alternatives against the criteria that matter to you.</Text>
+    <View style={styles.nearbyMapCard}>
+      <View style={styles.nearbyMapIcon}><Ionicons name="map-outline" size={34} color={ORANGE} /></View>
+      <Text style={styles.nearbyMapTitle}>Explore your area</Text>
+      <Text style={styles.nearbyMapText}>Open your map app to search for nearby food stores. Your location is handled by the map app when you choose to open it.</Text>
+      <PrimaryButton title="Find nearby stores" icon="navigate-outline" onPress={openNearbyStores} />
+    </View>
+    <Text style={styles.sectionTitle}>Alternative finder</Text>
+    <View style={styles.nearbyNote}><Ionicons name="git-compare-outline" size={20} color={ORANGE}/><View style={{flex:1}}><Text style={styles.discoveryTitle}>Compare before you switch</Text><Text style={styles.nearbyMapText}>FOODDiT will match alternatives using product-label data, your selected preferences and verified retailer listings where available.</Text></View></View>
+    <Text style={styles.nearbyDisclaimer}>A store appearing on a map does not confirm that a particular product is in stock. Product availability requires retailer inventory data.</Text>
+  </ScrollView>;
+}
+function PantryScreen({ onScan }) {
+  return <ScrollView contentContainerStyle={styles.content}>
+    <Eyebrow dot>SMART PANTRY</Eyebrow>
+    <Text style={styles.heroTitle}>Know what’s{ '\\n' }<Text style={styles.orange'}>in stock.</Text></Text>
+    <Text style={styles.detailBody}>Keep a record of scanned products, package dates and storage guidance in one place.</Text>
+    <View style={styles.pantryCard}>
+      <View style={styles.pantryIcon}><Ionicons name="file-tray-stacked-outline" size={25} color={ORANGE}/></View>
+      <Text style={styles.discoveryTitle}>Your pantry starts with a scan.</Text>
+      <Text style={styles.nearbyMapText}>Save a product to build your pantry. FOODDiT can then organise its declared dates and storage instructions into reminders.</Text>
+      <PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan}/>
+    </View>
+    <Text style={styles.nearbyDisclaimer}>Date reminders are based on information you enter or that can be clearly read from the package. They do not determine whether food is safe to eat.</Text>
+  </ScrollView>;
+}
+
 function PlaceholderScreen({ type, onScan }) {
   const saved = type === 'Saved';
   return (
@@ -318,8 +380,12 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
+        {activeTab === 'Explore' && !selectedInsight && <ExploreScreen onFeature={setSelectedInsight} />}
+        {activeTab === 'Explore' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
+        {activeTab === 'Nearby' && <NearbyScreen />}
+        {activeTab === 'Pantry' && <PantryScreen onScan={() => setActiveTab('Scan')} />}
         {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
-        {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
+        {activeTab === 'Profile' && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
         {tabs.map(tab => {
@@ -413,6 +479,21 @@ const styles = StyleSheet.create({
   addMealButton: { marginTop: 25, minHeight: 57, borderRadius: 17, backgroundColor: '#FF7518', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13 },
   addMealText: { color: '#fff', fontSize: 13, fontWeight: '900' },
 
+  discoveryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  discoveryCard: { width: '48%', minHeight: 172, padding: 14, borderRadius: 18, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
+  discoveryIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  discoveryTitle: { color: '#f5f3f1', fontSize: 12, fontWeight: '800' },
+  discoveryDetail: { color: '#929096', fontSize: 10, lineHeight: 15, marginTop: 5 },
+  discoveryMore: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 12 },
+  discoveryMoreText: { color: ORANGE, fontSize: 9, fontWeight: '800' },
+  nearbyMapCard: { minHeight: 260, padding: 20, borderRadius: 22, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', alignItems: 'flex-start', justifyContent: 'center', marginTop: 10 },
+  nearbyMapIcon: { width: 60, height: 60, borderRadius: 19, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center', marginBottom: 17 },
+  nearbyMapTitle: { color: '#f5f3f1', fontSize: 18, fontWeight: '900', marginBottom: 8 },
+  nearbyMapText: { color: '#aaa7ad', fontSize: 11, lineHeight: 18, marginTop: 7, marginBottom: 16 },
+  nearbyNote: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16, marginTop: 14, borderRadius: 16, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
+  nearbyDisclaimer: { color: '#77747b', fontSize: 10, lineHeight: 16, marginTop: 16 },
+  pantryCard: { padding: 20, borderRadius: 22, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', marginTop: 10 },
+  pantryIcon: { width: 54, height: 54, borderRadius: 17, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   homeContent: { paddingHorizontal: 22, paddingBottom: 30 },
   homeIntro: { paddingTop: 30, paddingBottom: 23 },
   homeEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
