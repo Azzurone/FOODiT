@@ -285,7 +285,7 @@ function AppContent() {
         setImage(asset.uri);
         setImageBase64(asset.base64 || null);
         setImageMimeType(asset.mimeType || 'image/jpeg');
-        setScanStage('analysis');
+        setScanStage('scan');
       }
     } catch (error) {
       setCameraError(Platform.OS === 'web'
@@ -333,7 +333,7 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhoto={(asset) => { setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('analysis'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhoto={(asset) => { setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
