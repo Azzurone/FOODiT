@@ -24,7 +24,9 @@
     },
     "android": {
       "package": "com.azzurone.fooddit",
-      "permissions": ["CAMERA"]
+      "permissions": [
+        "CAMERA"
+      ]
     },
     "plugins": [
       [
@@ -34,6 +36,7 @@
           "cameraPermission": "FOODDiT uses the camera to photograph food labels."
         }
       ]
-    ]
+    ],
+    "owner": "azzurone"
   }
 }
