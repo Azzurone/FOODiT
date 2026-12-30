@@ -9,6 +9,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 const ORANGE = '#ff6b2c';
 const MUTED = '#96949a';
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 const tabs = [
   { key: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { key: 'Scan', label: 'Scan', icon: 'scan-outline', activeIcon: 'scan' },
@@ -93,7 +95,7 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onRemove, cameraError, analysisMessage, onAnalyse }) {
+function ScanScreen({ image, onChoose, onRemove, cameraError, analysisMessage, onAnalyse, isAnalysing, analysisResult }) {
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.pageHeading}>
@@ -114,13 +116,15 @@ function ScanScreen({ image, onChoose, onRemove, cameraError, analysisMessage, o
           <Image source={{ uri: image }} style={styles.previewImage} resizeMode="contain" />
           <View style={styles.photoStatus}><View style={styles.statusDot} /><Text style={styles.photoStatusText}>PHOTO ADDED</Text></View>
           <View style={styles.uploadActions}>
-            <PrimaryButton title="Analyse label" icon="sparkles" onPress={onAnalyse} />
+            <PrimaryButton title={isAnalysing ? "Analysing…" : "Analyse label"} icon="sparkles" onPress={onAnalyse} />
             <Pressable onPress={onRemove} style={styles.removeButton}><Ionicons name="close" size={16} color="#aaa7ad" /><Text style={styles.removeText}>Remove</Text></Pressable>
           </View>
         </View>
       )}
       {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
-      {analysisMessage ? <View style={styles.analysisNotice}><Ionicons name="information-circle-outline" size={19} color={ORANGE} /><View style={{ flex: 1 }}><Text style={styles.analysisNoticeTitle}>Analysis isn't connected yet</Text><Text style={styles.analysisNoticeText}>{analysisMessage}</Text></View></View> : null}
+      {analysisMessage ? <View style={styles.analysisNotice}><Ionicons name="information-circle-outline" size={19} color={ORANGE} /><View style={{ flex: 1 }}><Text style={styles.analysisNoticeTitle}>FOODDiT</Text><Text style={styles.analysisNoticeText}>{analysisMessage}</Text></View></View> : null}
+      {isAnalysing ? <View style={styles.analysisNotice}><Text style={styles.analysisNoticeText}>Reading the package and preparing your report…</Text></View> : null}
+      {analysisResult ? <View style={styles.reportCard}><Text style={styles.reportTitle}>{analysisResult.productName || 'Food label report'}</Text><Text style={styles.reportConfidence}>CONFIDENCE: {(analysisResult.extractionConfidence || 'unknown').toUpperCase()}</Text><Text style={styles.reportSummary}>{analysisResult.summary}</Text><Text style={styles.reportHeading}>INGREDIENTS</Text>{(analysisResult.ingredients || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.name}: {x.purpose}</Text>)}<Text style={styles.reportHeading}>NUTRITION</Text>{(analysisResult.nutrition || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.nutrient}: {x.value} {x.basis}</Text>)}<Text style={styles.reportHeading}>ALLERGENS</Text>{(analysisResult.allergens || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}<Text style={styles.reportHeading}>STORAGE</Text><Text style={styles.reportLine}>{analysisResult.storageInstructions || 'Not clearly shown.'}</Text><Text style={styles.reportHeading}>UNCLEAR OR MISSING</Text>{(analysisResult.unclearOrMissing || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}<Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text></View> : null}
       <View style={styles.guidance}><Ionicons name="information-circle-outline" size={17} color={ORANGE} /><Text style={styles.guidanceText}>Keep the full text in frame, avoid glare, and use good lighting. For a complete analysis, include the ingredients and nutrition panels.</Text></View>
       <View style={styles.privacy}><Ionicons name="shield-checkmark-outline" size={16} color="#77bd8d" /><Text style={styles.privacyText}>Your photo is previewed on this device. No analysis is sent to a server.</Text></View>
     </ScrollView>
@@ -143,6 +147,10 @@ function PlaceholderScreen({ type, onScan }) {
 function AppContent() {
   const [activeTab, setActiveTab] = useState('Home');
   const [image, setImage] = useState(null);
+  const [imageBase64, setImageBase64] = useState(null);
+  const [imageMimeType, setImageMimeType] = useState('image/jpeg');
+  const [isAnalysing, setIsAnalysing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState(null);
   const [selectedInsight, setSelectedInsight] = useState(null);
   const [cameraError, setCameraError] = useState('');
   const [analysisMessage, setAnalysisMessage] = useState('');
@@ -150,6 +158,7 @@ function AppContent() {
   async function chooseImage(useCamera) {
     setCameraError('');
     setAnalysisMessage('');
+    setAnalysisResult(null);
     try {
       if (useCamera && Platform.OS !== 'web') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -167,13 +176,34 @@ function AppContent() {
       }
       const result = useCamera
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-      if (!result.canceled && result.assets?.[0]?.uri) setImage(result.assets[0].uri);
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.85, base64: true });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const asset = result.assets[0];
+        setImage(asset.uri);
+        setImageBase64(asset.base64 || null);
+        setImageMimeType(asset.mimeType || 'image/jpeg');
+      }
     } catch (error) {
       setCameraError(Platform.OS === 'web'
         ? 'The browser could not open the camera picker. Try choosing a photo from your library.'
         : 'The camera could not be opened. Check camera permission and try again.');
     }
+  }
+
+  async function analyseLabel() {
+    setAnalysisMessage('');
+    setAnalysisResult(null);
+    if (!imageBase64) { setAnalysisMessage('The image could not be prepared. Please select it again.'); return; }
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { setAnalysisMessage('The AI backend code is ready, but its Supabase project URL and public key still need configuration.'); return; }
+    setIsAnalysing(true);
+    try {
+      const endpoint = SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/analyze-label';
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }, body: JSON.stringify({ imageBase64, mimeType: imageMimeType }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'The analysis service returned an error.');
+      setAnalysisResult(payload.result);
+    } catch (error) { setAnalysisMessage(error.message || 'Could not connect to FOODDiT analysis.'); }
+    finally { setIsAnalysing(false); }
   }
 
   function openPhotoOptions() {
@@ -198,7 +228,7 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => { setImage(null); setAnalysisMessage(''); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={() => setAnalysisMessage('Your photo is ready, but FOODDiT does not yet have its OCR and food-analysis service connected. No results have been generated or guessed.')} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
@@ -276,6 +306,13 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#190e09', fontSize: 11, fontWeight: '800' },
   removeButton: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
   removeText: { color: '#aaa7ad', fontSize: 10, fontWeight: '700' },
+  reportCard: { marginTop: 18, padding: 16, borderRadius: 16, backgroundColor: '#151517', borderWidth: 1, borderColor: '#303034' },
+  reportTitle: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 12 },
+  reportConfidence: { color: ORANGE, fontSize: 9, fontWeight: '800', marginTop: 7 },
+  reportSummary: { color: '#d1ced2', fontSize: 12, lineHeight: 19, marginTop: 14 },
+  reportHeading: { color: ORANGE, fontSize: 9, fontWeight: '800', marginTop: 16, marginBottom: 7 },
+  reportLine: { color: '#e2dfe2', fontSize: 11, lineHeight: 18, marginBottom: 5 },
+  reportSafety: { color: '#c6b7ad', fontSize: 10, lineHeight: 16, marginTop: 18, padding: 12, backgroundColor: '#21160f', borderRadius: 10 },
   analysisNotice: { flexDirection: 'row', gap: 11, alignItems: 'flex-start', backgroundColor: '#21160f', borderWidth: 1, borderColor: '#63351f', borderRadius: 13, padding: 14, marginTop: 14 },
   analysisNoticeTitle: { color: '#fff', fontSize: 13, fontWeight: '800', marginBottom: 5 },
   analysisNoticeText: { color: '#c9b9ae', fontSize: 12, lineHeight: 18 },
