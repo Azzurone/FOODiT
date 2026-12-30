@@ -450,12 +450,12 @@ export default function App() {
 const styles = StyleSheet.create({
 
   cameraScreen: { flex: 1, backgroundColor: '#09090a', overflow: 'hidden' },
-  cameraPermission: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#09090a' },
+  cameraPermission: { ...StyleSheet.absoluteFillObject, zIndex: 5, elevation: 5, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#09090a' },
   cameraPermissionTitle: { color: '#fff', fontSize: 19, fontWeight: '800', marginTop: 16 },
   cameraPermissionText: { color: '#aaa', fontSize: 12, textAlign: 'center', marginTop: 8 },
   permissionButton: { marginTop: 20, backgroundColor: ORANGE, paddingHorizontal: 22, paddingVertical: 13, borderRadius: 14 },
   permissionButtonText: { color: '#160d08', fontWeight: '800' },
-  cameraShadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 100, backgroundColor: 'rgba(0,0,0,0.38)' },
+  cameraShadeTop: { pointerEvents: "none", position: 'absolute', top: 0, left: 0, right: 0, height: 100, backgroundColor: 'rgba(0,0,0,0.38)' },
   cameraTopBar: { position: 'absolute', top: 12, left: 18, right: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   referenceRound: { width: 43, height: 43, borderRadius: 15, backgroundColor: 'rgba(45,45,49,0.88)', alignItems: 'center', justifyContent: 'center' },
   referenceHeader: { color: '#fff', fontSize: 16, fontWeight: '800' },
