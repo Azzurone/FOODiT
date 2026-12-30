@@ -80,3 +80,20 @@ Confidence-labelled report
 ## Environment and security
 
 Secrets belong in server-side environment variables. Never commit API keys or production credentials. The mobile app should call a secured backend for model inference and external data retrieval.
+
+
+## Gemini analysis backend setup
+
+The scanner now calls a Supabase Edge Function. The Gemini API key stays on the server and is never included in the app bundle.
+
+1. Create a Supabase project (an adult should manage the account and any billing).
+2. In the Supabase project, open **Edge Functions** and create/deploy a function named `analyze-label` using `supabase/functions/analyze-label/index.ts`. The function requires JWT verification.
+3. In Supabase Edge Function secrets, add `GEMINI_API_KEY` with the Gemini API key. Never put this secret in GitHub, App.js, or an `EXPO_PUBLIC_*` variable.
+4. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add:
+   - `EXPO_PUBLIC_SUPABASE_URL`: the Supabase project URL.
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY`: the project's publishable/anon key (public client key only).
+5. Run the **Build and deploy FOODDiT web preview** workflow again so those public configuration variables are included in the web build.
+
+The app sends a selected label image to the authenticated Edge Function. Gemini returns structured label extraction and interpretation. The app displays the extracted ingredients, nutrition, allergens, storage and uncertainty notes.
+
+The current integration is an initial analysis pipeline, not a food-safety certification. Always verify details against the physical package. A photo cannot establish whether food is safe to eat. Add user authentication, per-user quotas/rate limits, and privacy controls before opening the service to wider public use.
