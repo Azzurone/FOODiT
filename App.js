@@ -49,59 +49,35 @@ function PrimaryButton({ title, icon, onPress }) {
 
 function HomeScreen({ onScan, onInsight }) {
   const insights = [
-    { icon: 'flask-outline', title: 'Ingredients', detail: 'What each ingredient does.', body: 'Understand the role of each listed ingredient, distinguish common functions from evidence-backed claims, and flag information that cannot be verified from the label.' },
-    { icon: 'chart-box-outline', title: 'Nutrition', detail: 'Make sense of the numbers.', body: 'Review the nutrition values printed on the package, their serving basis, and the nutrients that are actually declared.' },
-    { icon: 'shield-check-outline', title: 'Allergens', detail: 'Spot declared allergen warnings.', body: 'Identify allergens declared on the package and highlight precautionary statements such as “may contain”. Always check the physical package before eating.' },
-    { icon: 'clock-outline', title: 'Storage & dates', detail: 'Read storage and date guidance.', body: 'Extract storage instructions and date information printed on the package. FOODDiT will not invent a shelf life when the label does not provide one.' },
-    { icon: 'text-search', title: 'Claims check', detail: 'Look beyond front-pack promises.', body: 'Separate marketing language from information that can be checked against the package or reliable external evidence.' },
-    { icon: 'scan-text', title: 'Label clarity', detail: 'See what was and was not readable.', body: 'Review which details were clearly extracted, which need another photo, and which information is missing from the supplied images.' },
+    { icon: 'flask-outline', title: 'Ingredients', detail: 'Understand what is listed.', body: 'Understand the role of each listed ingredient, distinguish common functions from evidence-backed claims, and flag information that cannot be verified from the label.' },
+    { icon: 'chart-box-outline', title: 'Nutrition', detail: 'Read the nutrition panel.', body: 'Review the nutrition values printed on the package, their serving basis, and the nutrients that are actually declared.' },
+    { icon: 'shield-check-outline', title: 'Allergens', detail: 'Find declared warnings.', body: 'Identify allergens declared on the package and highlight precautionary statements such as may contain. Always check the physical package before eating.' },
+    { icon: 'clock-outline', title: 'Storage & dates', detail: 'Check package guidance.', body: 'Extract storage instructions and date information printed on the package.' },
   ];
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.welcome}>
-        <Eyebrow dot>FOOD INTELLIGENCE</Eyebrow>
-        <Text style={styles.heroTitle}>Know what’s{ '\n' }<Text style={styles.orange}>really inside.</Text></Text>
-        <Text style={styles.subtitle}>Every ingredient has a story. Know yours.</Text>
+    <ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.homeIntro}>
+        <View style={styles.homeEyebrow}><View style={styles.eyebrowDot} /><Text style={styles.eyebrow}>FOOD LABEL INTELLIGENCE</Text></View>
+        <Text style={styles.homeHeadline}>Know what’s{ '\\n' }<Text style={styles.orange}>inside.</Text></Text>
+        <Text style={styles.homeSubline}>Every ingredient has a story. Know yours.</Text>
       </View>
-
-      <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.scanHero, pressed && styles.pressed]}>
-        <View style={styles.scanHeroCopy}>
-          <Text style={styles.scanKicker}>YOUR NEXT SCAN STARTS HERE</Text>
-          <Text style={styles.scanHeroTitle}>Take a closer{ '\n' }look at your food.</Text>
-          <Text style={styles.scanAction}>Scan a label  ↗</Text>
-        </View>
-        <View style={styles.scanVisual}><Ionicons name="scan-outline" size={43} color={ORANGE} /></View>
+      <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.homeScanCard, pressed && styles.pressed]}>
+        <View style={styles.homeScanTop}><Text style={styles.homeScanEyebrow}>START WITH THE LABEL</Text><View style={styles.homeScanIcon}><Ionicons name="scan-outline" size={27} color="#17100b" /></View></View>
+        <Text style={styles.homeScanTitle}>Look closer.{ '\\n' }Know better.</Text>
+        <View style={styles.homeScanBottom}><Text style={styles.homeScanAction}>Scan a food label</Text><View style={styles.homeScanArrow}><Ionicons name="arrow-up-right" size={20} color="#17100b" /></View></View>
       </Pressable>
-
-      <View style={styles.sectionHeader}>
-        <View><Eyebrow>WHAT FOODDiT LOOKS FOR</Eyebrow><Text style={styles.sectionTitle}>A deeper look at every label.</Text></View>
-        <Ionicons name="sparkles-outline" size={20} color={ORANGE} />
-      </View>
-      <View style={styles.featureGrid}>
-        {insights.map((item) => (
-          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.featureCard, pressed && styles.pressed]}>
-            <View style={styles.featureIcon}><MaterialCommunityIcons name={item.icon} size={22} color={ORANGE} /></View>
-            <Text style={styles.featureTitle}>{item.title}</Text>
-            <Text style={styles.featureDetail}>{item.detail}</Text>
-            <View style={styles.featureLink}><Text style={styles.featureLinkText}>Explore</Text><Ionicons name="arrow-forward" size={13} color={ORANGE} /></View>
+      <View style={styles.homeSectionHead}><View><Text style={styles.homeSectionKicker}>WHAT YOU CAN DISCOVER</Text><Text style={styles.homeSectionTitle}>The full picture.</Text></View><Ionicons name="sparkles-outline" size={21} color={ORANGE} /></View>
+      <View style={styles.homeFeatureList}>
+        {insights.map((item, index) => (
+          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.homeFeatureRow, pressed && styles.pressed]}>
+            <View style={styles.homeFeatureIcon}><MaterialCommunityIcons name={item.icon} size={21} color={ORANGE} /></View>
+            <View style={styles.homeFeatureCopy}><Text style={styles.homeFeatureTitle}>{item.title}</Text><Text style={styles.homeFeatureDetail}>{item.detail}</Text></View>
+            <Ionicons name="chevron-forward" size={18} color="#77747c" />
           </Pressable>
         ))}
       </View>
-      <View style={styles.sectionHeader}>
-        <View><Eyebrow>FROM PHOTO TO UNDERSTANDING</Eyebrow><Text style={styles.sectionTitle}>Three simple steps.</Text></View>
-      </View>
-      <View style={styles.stepsCard}>
-        <View style={styles.stepRow}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>01</Text></View><View style={styles.stepCopy}><Text style={styles.stepTitle}>Capture the package</Text><Text style={styles.stepDetail}>Photograph the ingredients, nutrition panel and relevant dates.</Text></View></View>
-        <View style={styles.stepDivider} />
-        <View style={styles.stepRow}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>02</Text></View><View style={styles.stepCopy}><Text style={styles.stepTitle}>Read the fine print</Text><Text style={styles.stepDetail}>FOODDiT extracts visible label information and marks uncertainty.</Text></View></View>
-        <View style={styles.stepDivider} />
-        <View style={styles.stepRow}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>03</Text></View><View style={styles.stepCopy}><Text style={styles.stepTitle}>Understand the details</Text><Text style={styles.stepDetail}>Get a structured breakdown with evidence and clear limitations.</Text></View></View>
-      </View>
-      <View style={styles.trustCard}>
-        <Ionicons name="shield-checkmark-outline" size={20} color={ORANGE} />
-        <View style={styles.trustCopy}><Text style={styles.trustTitle}>Clarity, not false certainty.</Text><Text style={styles.trustDetail}>Missing information stays missing. Unverified claims stay unverified. Always use the physical package for final safety checks.</Text></View>
-      </View>
-      <View style={styles.bottomNote}><Text style={styles.bottomNoteTitle}>Made for the labels you actually find.</Text><Text style={styles.bottomNoteText}>Local brands, imported products, unfamiliar ingredients and packaging from around the world. No product catalogue required to begin reading a label.</Text></View>
+      <View style={styles.homeTrust}><Ionicons name="shield-checkmark-outline" size={19} color={ORANGE} /><View style={{ flex: 1 }}><Text style={styles.homeTrustTitle}>Clarity over guesswork.</Text><Text style={styles.homeTrustText}>Unreadable details stay unknown. Marketing claims are not treated as facts.</Text></View></View>
+      <Text style={styles.homeFooter}>BUILT FOR REAL-WORLD FOOD LABELS</Text>
     </ScrollView>
   );
 }
@@ -434,6 +410,32 @@ const styles = StyleSheet.create({
   addMealButton: { marginTop: 23, minHeight: 56, borderRadius: 17, backgroundColor: '#FF7518', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13 },
   addMealText: { color: '#fff', fontSize: 13, fontWeight: '900' },
 
+  homeContent: { paddingHorizontal: 22, paddingBottom: 30 },
+  homeIntro: { paddingTop: 30, paddingBottom: 23 },
+  homeEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  homeHeadline: { color: '#f8f7f5', marginTop: 17, fontSize: 49, lineHeight: 52, letterSpacing: -2.8, fontWeight: '900' },
+  homeSubline: { color: '#a6a3a8', fontSize: 12, marginTop: 8 },
+  homeScanCard: { minHeight: 222, padding: 21, borderRadius: 25, backgroundColor: ORANGE, overflow: 'hidden' },
+  homeScanTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  homeScanEyebrow: { color: '#4a210d', fontSize: 9, letterSpacing: 1.1, fontWeight: '900' },
+  homeScanIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.34)', alignItems: 'center', justifyContent: 'center' },
+  homeScanTitle: { color: '#190e09', fontSize: 29, lineHeight: 33, letterSpacing: -1.2, fontWeight: '900', marginTop: 12 },
+  homeScanBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
+  homeScanAction: { color: '#190e09', fontSize: 12, fontWeight: '900' },
+  homeScanArrow: { width: 35, height: 35, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' },
+  homeSectionHead: { marginTop: 31, marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  homeSectionKicker: { color: '#96949a', fontSize: 8, letterSpacing: 1.4, fontWeight: '900' },
+  homeSectionTitle: { color: '#f5f3f1', fontSize: 23, fontWeight: '900', letterSpacing: -0.8, marginTop: 6 },
+  homeFeatureList: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
+  homeFeatureRow: { minHeight: 76, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 13, borderBottomWidth: 1, borderBottomColor: '#29292d' },
+  homeFeatureIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center' },
+  homeFeatureCopy: { flex: 1, gap: 4 },
+  homeFeatureTitle: { color: '#f5f3f1', fontSize: 12, fontWeight: '800' },
+  homeFeatureDetail: { color: '#929096', fontSize: 10 },
+  homeTrust: { marginTop: 17, padding: 16, borderRadius: 17, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
+  homeTrustTitle: { color: '#f4f2f0', fontSize: 11, fontWeight: '800' },
+  homeTrustText: { color: '#99969c', fontSize: 10, lineHeight: 16, marginTop: 5 },
+  homeFooter: { color: '#656269', textAlign: 'center', fontSize: 8, letterSpacing: 1.5, fontWeight: '800', marginTop: 22 },
   safeArea: { flex: 1, backgroundColor: '#09090a' },
   screen: { flex: 1 },
   header: { height: 59, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.07)', backgroundColor: '#101012' },
