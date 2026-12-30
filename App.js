@@ -93,7 +93,7 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onRemove }) {
+function ScanScreen({ image, onChoose, onRemove, cameraError }) {
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.pageHeading}>
@@ -195,7 +195,7 @@ function AppContent() {
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => setImage(null)} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={openPhotoOptions} onRemove={() => setImage(null)} cameraError={cameraError} />}
         {(activeTab === 'Saved' || activeTab === 'Profile') && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
