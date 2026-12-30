@@ -221,13 +221,13 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
 
 
 const discoveryFeatures = [
-  { icon: 'git-compare-outline', title: 'Product Compare', detail: 'Compare labels side by side.', body: 'Compare two or more scanned products across ingredients, nutrition values, allergens, serving sizes and declared claims. FOODDiT should explain each difference rather than assign an unexplained winner.' },
+  { icon: 'git-compare', title: 'Product Compare', detail: 'Compare labels side by side.', body: 'Compare two or more scanned products across ingredients, nutrition values, allergens, serving sizes and declared claims. FOODDiT should explain each difference rather than assign an unexplained winner.' },
   { icon: 'fingerprint', title: 'Product DNA', detail: 'A complete product profile.', body: 'Build a structured profile from the package: ingredient list, nutrition panel, allergens, additives, claims, origin and label confidence. Declared facts and independently verified information stay separate.' },
-  { icon: 'scan-circle-outline', title: 'Label Change Detection', detail: 'Spot changes between packs.', body: 'Compare two label scans and highlight changes in ingredients, nutrition, allergen statements, serving sizes and packaging claims. The app should show exactly what changed and when each scan was made.' },
+  { icon: 'barcode-scan', title: 'Label Change Detection', detail: 'Spot changes between packs.', body: 'Compare two label scans and highlight changes in ingredients, nutrition, allergen statements, serving sizes and packaging claims. The app should show exactly what changed and when each scan was made.' },
   { icon: 'shield-check-outline', title: 'Claim Check', detail: 'Examine marketing claims.', body: 'Check claims such as natural, high-protein or no added sugar against the visible label and credible evidence. A claim is not treated as proof simply because it is printed on a package.' },
   { icon: 'graph-outline', title: 'Ingredient Graph', detail: 'See ingredient connections.', body: 'Explore ingredient functions, common names, related additives and available evidence. Unverified links and uncertain interpretations must be clearly labelled.' },
-  { icon: 'chatbubble-ellipses-outline', title: 'Ask FOODDiT', detail: 'Ask questions about a label.', body: 'Ask questions about the scanned product and receive answers grounded in the extracted label and cited evidence. FOODDiT should say when the package does not provide enough information.' },
-  { icon: 'analytics-outline', title: 'Evidence Scorecard', detail: 'Understand the trade-offs.', body: 'Show a transparent scorecard across user-selected criteria such as ingredient preferences, declared allergens, nutrition and evidence quality. Avoid a universal health score or unexplained ranking.' },
+  { icon: 'chat-question-outline', title: 'Ask FOODDiT', detail: 'Ask questions about a label.', body: 'Ask questions about the scanned product and receive answers grounded in the extracted label and cited evidence. FOODDiT should say when the package does not provide enough information.' },
+  { icon: 'chart-box-outline', title: 'Evidence Scorecard', detail: 'Understand the trade-offs.', body: 'Show a transparent scorecard across user-selected criteria such as ingredient preferences, declared allergens, nutrition and evidence quality. Avoid a universal health score or unexplained ranking.' },
 ];
 function ExploreScreen({ onFeature }) {
   return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -236,7 +236,7 @@ function ExploreScreen({ onFeature }) {
     <Text style={styles.detailBody}>Tools to compare products, investigate claims and understand the details behind the packaging.</Text>
     <View style={styles.discoveryGrid}>
       {discoveryFeatures.map((item) => <Pressable key={item.title} onPress={() => onFeature(item)} style={({pressed}) => [styles.discoveryCard, pressed && styles.pressed]}>
-        <View style={styles.discoveryIcon}><Ionicons name={item.icon} size={22} color={ORANGE} /></View>
+        <View style={styles.discoveryIcon}><MaterialCommunityIcons name={item.icon} size={22} color={ORANGE} /></View>
         <Text style={styles.discoveryTitle}>{item.title}</Text>
         <Text style={styles.discoveryDetail}>{item.detail}</Text>
         <View style={styles.discoveryMore}><Text style={styles.discoveryMoreText}>Explore feature</Text><Ionicons name="arrow-up-right" size={15} color={ORANGE} /></View>
@@ -268,7 +268,7 @@ function NearbyScreen() {
 function PantryScreen({ onScan }) {
   return <ScrollView contentContainerStyle={styles.content}>
     <Eyebrow dot>SMART PANTRY</Eyebrow>
-    <Text style={styles.heroTitle}>Know what’s{ '\\n' }<Text style={styles.orange'}>in stock.</Text></Text>
+    <Text style={styles.heroTitle}>Know what’s{ '\\n' }<Text style={styles.orange}>in stock.</Text></Text>
     <Text style={styles.detailBody}>Keep a record of scanned products, package dates and storage guidance in one place.</Text>
     <View style={styles.pantryCard}>
       <View style={styles.pantryIcon}><Ionicons name="file-tray-stacked-outline" size={25} color={ORANGE}/></View>
