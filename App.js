@@ -621,17 +621,53 @@ function AppContent() {
     }
   }
 
-  function analyseManualLabel(text) {
+  async function analyseManualLabel(text) {
     setAnalysisMessage('');
+    let result;
     try {
-      const result = analyseLabelText(text);
-      setImage(null);
-      setImageBase64(null);
-      setAnalysisResult(result);
-      setScanStage('results');
+      result = analyseLabelText(text);
     } catch (error) {
       setAnalysisMessage(error.message || 'Could not analyse the supplied label text.');
+      return;
     }
+    setIsAnalysing(true);
+    try {
+      const { data: authData } = await supabase.auth.getSession();
+      let accessToken = authData?.session?.access_token;
+      if (!accessToken) {
+        const signedIn = await supabase.auth.signInAnonymously();
+        accessToken = signedIn.data?.session?.access_token;
+      }
+      if (accessToken && result.ingredients?.length) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 18000);
+        try {
+          const response = await fetch(SUPABASE_URL.replace(/\\/$/, '') + '/functions/v1/analyze-label', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken },
+            body: JSON.stringify({ ingredients: result.ingredients.map(item => item.name) }),
+            signal: controller.signal
+          });
+          const payload = await response.json();
+          if (response.ok && Array.isArray(payload.ingredientResearch)) {
+            for (const entry of payload.ingredientResearch) {
+              const item = result.ingredients.find(x => String(x.name).toLowerCase() === String(entry.ingredientName).toLowerCase());
+              if (item) item.onlineResearch = entry.research;
+            }
+            result.ingredientResearchSummary = { researched: payload.ingredientResearch.length, source: 'PubChem' };
+          }
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+    } catch (_) {
+      result.ingredientResearchSummary = { researched: 0, source: 'PubChem', note: 'Online lookup was unavailable; the offline label analysis is still shown.' };
+    }
+    setImage(null);
+    setImageBase64(null);
+    setAnalysisResult(result);
+    setScanStage('results');
+    setIsAnalysing(false);
   }
 
   async function analyseLabel() {
