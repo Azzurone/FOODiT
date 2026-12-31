@@ -19,31 +19,31 @@ const INGREDIENT_FUNCTIONS = {
 };
 
 const ALLERGENS = [
-  ["milk", /\\bmilk\\b|\\bdairy\\b|\\bwhey\\b|\\bcasein\\b/i],
-  ["peanuts", /\\bpeanut(s)?\\b/i],
-  ["tree nuts", /\\b almond(s)?\\b|\\bcashew(s)?\\b|\\bwalnut(s)?\\b|\\bpistachio(s)?\\b|\\bhazelnut(s)?\\b/i],
-  ["soy", /\\bsoy(a)?\\b|\\bsoya\\b/i],
-  ["wheat / gluten-containing cereals", /\\bwheat\\b|\\bbarley\\b|\\brye\\b|\\bgluten\\b/i],
-  ["egg", /\\begg(s)?\\b|\\balbumin\\b/i],
-  ["fish", /\\bfish\\b/i],
-  ["crustaceans", /\\bshrimp\\b|\\bprawn(s)?\\b|\\bcrab\\b|\\blobster\\b/i],
-  ["sesame", /\\bsesame\\b/i],
-  ["mustard", /\\bmustard\\b/i],
-  ["sulphites", /\\bsulphite(s)?\\b|\\bsulfite(s)?\\b/i]
+  ["milk", /\bmilk\b|\bdairy\b|\bwhey\b|\bcasein\b/i],
+  ["peanuts", /\bpeanut(s)?\b/i],
+  ["tree nuts", /\b almond(s)?\b|\bcashew(s)?\b|\bwalnut(s)?\b|\bpistachio(s)?\b|\bhazelnut(s)?\b/i],
+  ["soy", /\bsoy(a)?\b|\bsoya\b/i],
+  ["wheat / gluten-containing cereals", /\bwheat\b|\bbarley\b|\brye\b|\bgluten\b/i],
+  ["egg", /\begg(s)?\b|\balbumin\b/i],
+  ["fish", /\bfish\b/i],
+  ["crustaceans", /\bshrimp\b|\bprawn(s)?\b|\bcrab\b|\blobster\b/i],
+  ["sesame", /\bsesame\b/i],
+  ["mustard", /\bmustard\b/i],
+  ["sulphites", /\bsulphite(s)?\b|\bsulfite(s)?\b/i]
 ];
 
 const NUTRIENTS = [
-  ["Energy", /^(energy|calories|kcal|kj)\\b/i],
-  ["Protein", /^protein\\b/i],
-  ["Carbohydrate", /^(carbohydrate|carbs?)\\b/i],
-  ["Total sugars", /^(total )?sugars?\\b/i],
-  ["Added sugars", /^added sugars?\\b/i],
-  ["Total fat", /^(total )?fat\\b/i],
-  ["Saturated fat", /^saturated fat\\b/i],
-  ["Trans fat", /^trans fat\\b/i],
-  ["Fibre", /^(dietary )?fib(re|er)\\b/i],
-  ["Sodium", /^sodium\\b/i],
-  ["Salt", /^salt\\b/i]
+  ["Energy", /^(energy|calories|kcal|kj)\b/i],
+  ["Protein", /^protein\b/i],
+  ["Carbohydrate", /^(carbohydrate|carbs?)\b/i],
+  ["Total sugars", /^(total )?sugars?\b/i],
+  ["Added sugars", /^added sugars?\b/i],
+  ["Total fat", /^(total )?fat\b/i],
+  ["Saturated fat", /^saturated fat\b/i],
+  ["Trans fat", /^trans fat\b/i],
+  ["Fibre", /^(dietary )?fib(re|er)\b/i],
+  ["Sodium", /^sodium\b/i],
+  ["Salt", /^salt\b/i]
 ];
 
 function unique(values) {
@@ -54,14 +54,14 @@ function parseNutrition(lines) {
   const found = [];
   for (const line of lines) {
     const cleaned = line.replace(/[•|]/g, " ").trim();
-    const match = cleaned.match(/^([^:：]{2,45})[:：]?\\s+(.+)$/);
+    const match = cleaned.match(/^([^:：]{2,45})[:：]?\s+(.+)$/);
     if (!match) continue;
     const label = match[1].trim();
     const nutrient = NUTRIENTS.find(([, pattern]) => pattern.test(label));
     if (!nutrient) continue;
-    const valueMatch = match[2].match(/[-+]?[0-9]+(?:[.,][0-9]+)?\\s*(?:kcal|kJ|mg|µg|mcg|g|%)?/i);
+    const valueMatch = match[2].match(/[-+]?[0-9]+(?:[.,][0-9]+)?\s*(?:kcal|kJ|mg|µg|mcg|g|%)?/i);
     if (!valueMatch) continue;
-    const basisMatch = cleaned.match(/per\\s+(100\\s*g|100\\s*ml|serving|portion)[^,;]*/i);
+    const basisMatch = cleaned.match(/per\s+(100\s*g|100\s*ml|serving|portion)[^,;]*/i);
     found.push({
       nutrient: nutrient[0],
       value: valueMatch[0].trim(),
@@ -72,21 +72,21 @@ function parseNutrition(lines) {
 }
 
 export function analyseLabelText(input) {
-  const raw = String(input || "").replace(/\\r/g, "");
-  const lines = raw.split("\\n").map(line => line.trim()).filter(Boolean);
+  const raw = String(input || "").replace(/\r/g, "");
+  const lines = raw.split("\n").map(line => line.trim()).filter(Boolean);
   if (lines.length < 2 || raw.trim().length < 20) {
     throw new Error("Add more of the printed label text. Include the ingredients and nutrition panel where possible.");
   }
 
   const lower = raw.toLowerCase();
-  const ingredientLine = lines.find(line => /ingredients?\\s*[:：]/i.test(line));
-  const ingredientText = ingredientLine ? ingredientLine.replace(/^.*?ingredients?\\s*[:：]/i, "") : "";
+  const ingredientLine = lines.find(line => /ingredients?\s*[:：]/i.test(line));
+  const ingredientText = ingredientLine ? ingredientLine.replace(/^.*?ingredients?\s*[:：]/i, "") : "";
   const ingredientNames = ingredientText
-    ? unique(ingredientText.split(/[,;•]/).map(x => x.replace(/\\([^)]*\\)/g, "").trim()).filter(x => x.length > 1 && x.length < 90))
+    ? unique(ingredientText.split(/[,;•]/).map(x => x.replace(/\([^)]*\)/g, "").trim()).filter(x => x.length > 1 && x.length < 90))
     : [];
 
   const ingredients = ingredientNames.map(name => {
-    const key = name.toLowerCase().replace(/\\s*\\(.*$/, "").trim();
+    const key = name.toLowerCase().replace(/\s*\(.*$/, "").trim();
     const known = Object.keys(INGREDIENT_FUNCTIONS).find(k => key === k || key.includes(k));
     return {
       name,
@@ -98,11 +98,11 @@ export function analyseLabelText(input) {
   const nutrition = parseNutrition(lines);
   const allergenMatches = ALLERGENS.filter(([, pattern]) => pattern.test(raw)).map(([name]) => name);
   const precautionaryStatements = unique(
-    (raw.match(/(?:may contain|made in a facility that also handles|produced in a facility that handles)\\s*[:：]?\\s*[^\\n.;]+/gi) || [])
+    (raw.match(/(?:may contain|made in a facility that also handles|produced in a facility that handles)\s*[:：]?\s*[^\n.;]+/gi) || [])
   );
   const storageInstructions = lines.filter(line => /store|storage|refrigerat|keep in a cool|keep frozen|once opened|consume within/i.test(line)).join(" ");
-  const dateInformation = lines.filter(line => /best before|use by|expiry|expiration|mfg\\.? date|manufactur(ed|ing) date|packed on|batch no|lot no/i.test(line));
-  const productName = lines.find(line => !/^(ingredients?|nutrition|nutritional information|allergen|storage|manufactured|mfg|best before|use by)\\b/i.test(line)) || "Unidentified product";
+  const dateInformation = lines.filter(line => /best before|use by|expiry|expiration|mfg\.? date|manufactur(ed|ing) date|packed on|batch no|lot no/i.test(line));
+  const productName = lines.find(line => !/^(ingredients?|nutrition|nutritional information|allergen|storage|manufactured|mfg|best before|use by)\b/i.test(line)) || "Unidentified product";
   const sectionCount = [ingredientLine, nutrition.length ? "nutrition" : "", allergenMatches.length || precautionaryStatements.length ? "allergen" : "", storageInstructions, dateInformation.length ? "dates" : ""].filter(Boolean).length;
   const confidence = sectionCount >= 4 ? "medium" : sectionCount >= 2 ? "low" : "low";
   const missing = [];
