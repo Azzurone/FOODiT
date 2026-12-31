@@ -1,10 +1,14 @@
-name: Build FOODDiT Android APK
+name: Build and publish FOODDiT Android APK
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: fooddit-android-release
+  cancel-in-progress: false
 
 jobs:
   build-android:
@@ -35,3 +39,42 @@ jobs:
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive --wait
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Find this commit's completed APK
+        run: |
+          npx eas-cli@latest build:list --platform android --status finished --build-profile preview --git-commit-hash "$GITHUB_SHA" --limit 1 --json > eas-builds.json
+          BUILD_URL="$(jq -r '.[0].artifacts.buildUrl // empty' eas-builds.json)"
+          if [ -z "$BUILD_URL" ]; then
+            echo "EAS finished without returning an APK URL for this commit."
+            cat eas-builds.json
+            exit 1
+          fi
+          echo "BUILD_URL=$BUILD_URL" >> "$GITHUB_ENV"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Download and verify APK
+        run: |
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer $EXPO_TOKEN" \
+            "$BUILD_URL" --output FOODDiT.apk
+          test -s FOODDiT.apk
+          unzip -t FOODDiT.apk >/dev/null
+          file FOODDiT.apk
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Publish APK as the latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fooddit-android-${{ github.run_number }}
+          name: FOODDiT Android build ${{ github.run_number }}
+          body: |
+            Installable Android APK for FOODDiT.
+
+            Download **FOODDiT.apk** below. On Android, open the downloaded file and follow the installation prompt.
+          files: FOODDiT.apk
+          make_latest: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
