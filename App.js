@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import {
-  View, Text as NativeText, TextInput, StyleSheet, Pressable, ScrollView, Image,
+  View, Text as NativeText, TextInput, StyleSheet, Pressable, Animated, ScrollView, Image,
   Platform, StatusBar, Alert, Linking
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -48,6 +48,19 @@ function Brand() {
 
 function Eyebrow({ children, dot = false }) {
   return <View style={styles.eyebrowRow}>{dot && <View style={styles.eyebrowDot} />}<Text style={styles.eyebrow}>{children}</Text></View>;
+}
+
+
+function AnimatedPressable({ children, style, onPress, onPressIn, onPressOut, ...props }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const animateTo = (value) => Animated.spring(scale, { toValue: value, useNativeDriver: true, speed: 32, bounciness: 4 }).start();
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <AnimatedPressable {...props} onPress={onPress} onPressIn={(event) => { animateTo(0.965); onPressIn?.(event); }} onPressOut={(event) => { animateTo(1); onPressOut?.(event); }} style={style}>
+        {children}
+      </AnimatedPressable>
+    </Animated.View>
+  );
 }
 
 function PrimaryButton({ title, icon, onPress }) {
