@@ -114,6 +114,7 @@ export function analyseLabelText(input) {
 
   return {
     productName,
+    engine: 'FOODDiT Core v1 · offline',
     extractionConfidence: confidence,
     summary: "FOODDiT Core analysed supplied label text locally. Results are limited to the text provided; check the original package for omissions or OCR/transcription errors.",
     ingredients,
