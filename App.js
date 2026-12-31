@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
   Platform, StatusBar, Alert, Linking
@@ -113,7 +114,7 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraError, analysisMessage, onAnalyse, isAnalysing, analysisResult, stage, setStage }) {
+function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraError, analysisMessage, onAnalyse, onSave, isAnalysing, analysisResult, stage, setStage }) {
   const cameraRef = useRef(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
@@ -218,7 +219,8 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
           <Text style={styles.reportLine}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>
           {(analysisResult.dateInformation || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
           <Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text>
-          <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={styles.addMealButton}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
+          <Pressable onPress={onSave} style={styles.addMealButton}><Text style={styles.addMealText}>Save to Pantry</Text><Ionicons name="bookmark-outline" size={20} color="#fff" /></Pressable>
+          <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={[styles.addMealButton,{marginTop:10,backgroundColor:'#29292d'}]}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
         </View>
       </ScrollView>
     );
@@ -310,18 +312,46 @@ function NearbyScreen() {
     <Text style={styles.nearbyDisclaimer}>A store appearing on a map does not confirm that a particular product is in stock. Product availability requires retailer inventory data.</Text>
   </ScrollView>;
 }
-function PantryScreen({ onScan }) {
+function PantryScreen({ onScan, savedProducts, onRemove, onOpen }) {
   return <ScrollView contentContainerStyle={styles.content}>
-    <Eyebrow dot>SMART PANTRY</Eyebrow>
+    <Eyebrow dot>SMART PANTRY · ON THIS DEVICE</Eyebrow>
     <Text style={styles.heroTitle}>Know what’s{ '\n' }<Text style={styles.orange}>in stock.</Text></Text>
-    <Text style={styles.detailBody}>Keep a record of scanned products, package dates and storage guidance in one place.</Text>
-    <View style={styles.pantryCard}>
+    <Text style={styles.detailBody}>Your saved label analyses, stored locally on this device.</Text>
+    {savedProducts.length === 0 ? <View style={styles.pantryCard}>
       <View style={styles.pantryIcon}><Ionicons name="file-tray-stacked-outline" size={25} color={ORANGE}/></View>
-      <Text style={styles.discoveryTitle}>Your pantry starts with a scan.</Text>
-      <Text style={styles.nearbyMapText}>Save a product to build your pantry. FOODDiT can then organise its declared dates and storage instructions into reminders.</Text>
+      <Text style={styles.discoveryTitle}>Your pantry is empty.</Text>
+      <Text style={styles.nearbyMapText}>Analyse a food label, then save its report here.</Text>
       <PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan}/>
-    </View>
-    <Text style={styles.nearbyDisclaimer}>Date reminders are based on information you enter or that can be clearly read from the package. They do not determine whether food is safe to eat.</Text>
+    </View> : savedProducts.map((item) => <View key={item.id} style={styles.pantrySavedCard}>
+      <Pressable onPress={() => onOpen(item)} style={{flex:1}}>
+        <Text style={styles.discoveryTitle}>{item.productName || 'Unnamed product'}</Text>
+        <Text style={styles.nearbyMapText}>Saved {new Date(item.savedAt).toLocaleDateString()} · {item.analysis?.ingredients?.length || 0} ingredients extracted</Text>
+        <Text style={styles.pantryOpen}>OPEN LABEL REPORT  →</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={'Remove '+(item.productName || 'product')} onPress={() => onRemove(item.id)} style={styles.pantryRemove}><Ionicons name="trash-outline" size={18} color="#ff9b78"/></Pressable>
+    </View>)}
+    <Text style={styles.nearbyDisclaimer}>Saved reports remain on this device. They are not cloud-synced. Package dates and extracted text do not establish whether food is safe to eat.</Text>
+  </ScrollView>;
+}
+
+function SavedReportScreen({ item, onBack }) {
+  const a = item.analysis || {};
+  return <ScrollView contentContainerStyle={styles.content}>
+    <Pressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Pantry</Text></Pressable>
+    <Eyebrow dot>SAVED LABEL REPORT</Eyebrow>
+    <Text style={styles.heroTitle}>{item.productName || 'Food label'}</Text>
+    <Text style={styles.detailBody}>{a.summary || 'No summary was saved.'}</Text>
+    <Text style={styles.reportHeading}>INGREDIENTS</Text>
+    {(a.ingredients || []).map((x,i) => <Text key={i} style={styles.reportLine}>• {x.name}: {x.purpose}</Text>)}
+    <Text style={styles.reportHeading}>NUTRITION</Text>
+    {(a.nutrition || []).map((x,i) => <Text key={i} style={styles.reportLine}>• {x.nutrient}: {x.value} {x.basis}</Text>)}
+    <Text style={styles.reportHeading}>ALLERGENS</Text>
+    {(a.allergens || []).map((x,i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
+    {(a.precautionaryStatements || []).map((x,i) => <Text key={i} style={styles.reportLine}>• May contain: {x}</Text>)}
+    <Text style={styles.reportHeading}>STORAGE & DATES</Text>
+    <Text style={styles.reportLine}>{a.storageInstructions || 'Not extracted.'}</Text>
+    {(a.dateInformation || []).map((x,i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
+    <Text style={styles.reportSafety}>{a.safetyNote || 'Check the physical package and official instructions.'}</Text>
   </ScrollView>;
 }
 
@@ -349,6 +379,42 @@ function AppContent() {
   const [cameraError, setCameraError] = useState('');
   const [analysisMessage, setAnalysisMessage] = useState('');
   const [scanStage, setScanStage] = useState('scan');
+  const [savedProducts, setSavedProducts] = useState([]);
+  const [savedReport, setSavedReport] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem('fooddit.savedProducts').then(raw => {
+      if (active && raw) {
+        try { setSavedProducts(JSON.parse(raw)); } catch (_) { setSavedProducts([]); }
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  async function saveCurrentProduct() {
+    if (!analysisResult) return;
+    const record = {
+      id: String(Date.now()),
+      productName: analysisResult.productName || 'Food label',
+      savedAt: new Date().toISOString(),
+      analysis: analysisResult,
+    };
+    const next = [record, ...savedProducts];
+    try {
+      await AsyncStorage.setItem('fooddit.savedProducts', JSON.stringify(next));
+      setSavedProducts(next);
+      setAnalysisMessage('Saved to your Pantry on this device.');
+    } catch (_) {
+      setAnalysisMessage('Could not save this report on the device. Check available storage and try again.');
+    }
+  }
+
+  async function removeSavedProduct(id) {
+    const next = savedProducts.filter(item => item.id !== id);
+    setSavedProducts(next);
+    try { await AsyncStorage.setItem('fooddit.savedProducts', JSON.stringify(next)); } catch (_) {}
+  }
 
   async function chooseImage(useCamera) {
     setCameraError('');
@@ -428,8 +494,8 @@ function AppContent() {
         {activeTab === 'Explore' && !selectedInsight && <ExploreScreen onFeature={setSelectedInsight} />}
         {activeTab === 'Explore' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
         {activeTab === 'Nearby' && <NearbyScreen />}
-        {activeTab === 'Pantry' && <PantryScreen onScan={() => setActiveTab('Scan')} />}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} stage={scanStage} setStage={setScanStage} />}
+        {activeTab === 'Pantry' && (savedReport ? <SavedReportScreen item={savedReport} onBack={() => setSavedReport(null)} /> : <PantryScreen onScan={() => setActiveTab('Scan')} savedProducts={savedProducts} onRemove={removeSavedProduct} onOpen={setSavedReport} />)}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} onSave={saveCurrentProduct} stage={scanStage} setStage={setScanStage} />}
         {activeTab === 'Profile' && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
@@ -537,6 +603,9 @@ const styles = StyleSheet.create({
   nearbyMapText: { color: '#aaa7ad', fontSize: 11, lineHeight: 18, marginTop: 7, marginBottom: 16 },
   nearbyNote: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16, marginTop: 14, borderRadius: 16, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
   nearbyDisclaimer: { color: '#77747b', fontSize: 10, lineHeight: 16, marginTop: 16 },
+  pantrySavedCard: { flexDirection: 'row', alignItems: 'center', padding: 16, marginBottom: 10, borderRadius: 17, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
+  pantryRemove: { padding: 12, marginLeft: 8 },
+  pantryOpen: { color: ORANGE, fontSize: 9, fontWeight: '900', marginTop: 12, letterSpacing: 0.7 },
   pantryCard: { padding: 20, borderRadius: 22, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', marginTop: 10 },
   pantryIcon: { width: 54, height: 54, borderRadius: 17, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   homeContent: { paddingHorizontal: 22, paddingBottom: 30 },
