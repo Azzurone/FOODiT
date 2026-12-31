@@ -2,6 +2,10 @@ name: Deploy FOODDiT AI function
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "supabase/functions/analyze-label/**"
+      - ".github/workflows/deploy-ai-function.yml"
 
 permissions:
   contents: read
