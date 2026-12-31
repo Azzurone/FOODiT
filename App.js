@@ -992,8 +992,8 @@ const styles = StyleSheet.create({
   addMealButton: { marginTop: 25, minHeight: 57, borderRadius: 17, backgroundColor: '#FF7518', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13 },
   addMealText: { color: '#fff', fontSize: 13, fontWeight: '900' },
 
-  discoveryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginTop: 8 },
-  discoveryCard: { width: '48%', minHeight: 172, padding: 14, borderRadius: 18, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
+  discoveryGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', columnGap: 12, rowGap: 12, marginTop: 8 },
+  discoveryCard: { width: '47%', minWidth: 0, flexGrow: 0, flexShrink: 1, minHeight: 172, padding: 14, borderRadius: 18, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', overflow: 'hidden' },
   discoveryIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#2b1a12', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   discoveryTitle: { color: '#f5f3f1', fontSize: 12, fontWeight: '800' },
   discoveryDetail: { color: '#929096', fontSize: 10, lineHeight: 15, marginTop: 5 },
