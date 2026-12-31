@@ -220,7 +220,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
     const warnings = Array.isArray(analysisResult.precautionaryStatements) ? analysisResult.precautionaryStatements : [];
     const missing = Array.isArray(analysisResult.unclearOrMissing) ? analysisResult.unclearOrMissing : [];
     const parseAmount = value => {
-      const match = String(value || '').replace(/,/g, '').match(/-?\\d+(?:\\.\\d+)?/);
+      const match = String(value || '').replace(/,/g, '').match(/-?[0-9]+(?:\\.[0-9]+)?/);
       return match ? Number(match[0]) : null;
     };
     const nutrientNumber = item => parseAmount(item.value);
@@ -231,7 +231,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
     const protein = nutrient(/protein/);
     const sodium = nutrient(/sodium/);
     const energy = nutrient(/energy|calories/);
-    const hasSugarIngredient = ingredients.some(item => /\\b(sugar|glucose|fructose|syrup)\\b/i.test(String(item.name || '')));
+    const hasSugarIngredient = ingredients.some(item => /(^|[^a-z])(sugar|glucose|fructose|syrup)([^a-z]|$)/i.test(String(item.name || '')));
     const observations = [];
     if (ingredients.length) observations.push({ kind:'positive', title:'Ingredient list detected', detail: ingredients.length + ' ingredient entr' + (ingredients.length === 1 ? 'y' : 'ies') + ' were extracted. Check the original pack for OCR omissions.' });
     if (fibre && nutrientNumber(fibre) > 0) observations.push({ kind:'positive', title:'Fibre is declared', detail: fibre.value + (fibre.basis ? ' · ' + fibre.basis : '') + '. This is a label observation, not a product rating.' });
