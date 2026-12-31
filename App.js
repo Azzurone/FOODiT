@@ -569,28 +569,44 @@ function AppContent() {
   }
 
   async function analyseLabel() {
+    if (isAnalysing) return;
     setAnalysisMessage('');
     setAnalysisResult(null);
-    if (!imageBase64) { setAnalysisMessage('The image could not be prepared. Please select it again.'); return; }
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { setAnalysisMessage('The AI backend code is ready, but its Supabase project URL and public key still need configuration.'); return; }
+    if (!imageBase64) { setAnalysisMessage('The image data was not attached. Choose the photo again and retry.'); return; }
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) { setAnalysisMessage('The AI backend is missing its Supabase configuration.'); return; }
     setIsAnalysing(true);
+    let timeoutId;
     try {
       const endpoint = SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/analyze-label';
-      let { data: authData, error: authError } = await supabase.auth.getSession();
+      const { data: authData } = await supabase.auth.getSession();
       let accessToken = authData?.session?.access_token;
       if (!accessToken) {
         const signedIn = await supabase.auth.signInAnonymously();
-        if (signedIn.error) throw new Error('Anonymous sign-in is not enabled for this FOODDiT backend. Ask the project administrator to enable it in Supabase Auth.');
+        if (signedIn.error) throw new Error('FOODDiT could not sign in anonymously. Check that anonymous sign-in is enabled in Supabase Auth.');
         accessToken = signedIn.data?.session?.access_token;
       }
       if (!accessToken) throw new Error('Could not establish a secure session with FOODDiT.');
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken }, body: JSON.stringify({ imageBase64, mimeType: imageMimeType }) });
+      const controller = new AbortController();
+      timeoutId = setTimeout(() => controller.abort(), 60000);
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken },
+        body: JSON.stringify({ imageBase64, mimeType: imageMimeType }),
+        signal: controller.signal
+      });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'The analysis service returned an error.');
+      if (!payload?.result) throw new Error('The AI service returned an empty report. Retry with a clearer label photo.');
       setAnalysisResult(payload.result);
-      setScanStage('analysis');
-    } catch (error) { setAnalysisMessage(error.message || 'Could not connect to FOODDiT analysis.'); }
-    finally { setIsAnalysing(false); }
+      setScanStage('results');
+    } catch (error) {
+      setAnalysisMessage(error?.name === 'AbortError'
+        ? 'Analysis took longer than 60 seconds and was stopped. Try a clearer, smaller photo or retry later.'
+        : (error.message || 'Could not connect to FOODDiT analysis.'));
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      setIsAnalysing(false);
+    }
   }
 
   function openPhotoOptions() {
