@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import {
-  View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
+  View, Text as NativeText, TextInput, StyleSheet, Pressable, ScrollView, Image,
   Platform, StatusBar, Alert, Linking
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { analyseLabelText } from './src/core/labelEngine';
 
 // iOS uses Apple's native San Francisco system typeface. Safari uses the same system stack.
 const SYSTEM_FONT = Platform.select({
@@ -116,8 +117,9 @@ function InsightScreen({ item, onBack, onScan }) {
   </ScrollView>;
 }
 
-function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraError, analysisMessage, onAnalyse, onSave, isAnalysing, analysisResult, stage, setStage }) {
+function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManualText, cameraError, analysisMessage, onAnalyse, onSave, isAnalysing, analysisResult, stage, setStage }) {
   const cameraRef = useRef(null);
+  const [manualText, setManualText] = useState('');
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
   const [flashEnabled, setFlashEnabled] = useState(false);
@@ -192,12 +194,24 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
     );
   }
 
+  if (stage === 'manual') {
+    return <ScrollView style={{ flex: 1, backgroundColor: '#09090a' }} contentContainerStyle={{ padding: 22, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Pressable onPress={() => setStage('scan')} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Back to scanner</Text></Pressable>
+      <Eyebrow dot>FOODDiT CORE · OFFLINE MODE</Eyebrow>
+      <Text style={styles.heroTitle}>Read the{'\n'}<Text style={styles.orange}>label text.</Text></Text>
+      <Text style={styles.detailBody}>Paste or type the text printed on the package. FOODDiT Core will analyse it on this device. Image-to-text OCR is a separate development step.</Text>
+      <TextInput value={manualText} onChangeText={setManualText} multiline textAlignVertical="top" placeholder={'Product name\nIngredients: ...\nNutrition information: ...'} placeholderTextColor="#77747c" style={{ minHeight: 240, padding: 16, borderRadius: 17, borderWidth: 1, borderColor: '#38353a', backgroundColor: '#171719', color: '#fff', fontSize: 13, lineHeight: 20 }} />
+      <View style={{ marginTop: 16 }}><PrimaryButton title="Analyse text offline" icon="sparkles-outline" onPress={() => onManualText(manualText)} /></View>
+      <Text style={{ color: '#858188', fontSize: 10, lineHeight: 16, marginTop: 13 }}>No photo or text is uploaded by this offline analysis path. Results depend on the accuracy and completeness of the supplied text.</Text>
+    </ScrollView>;
+  }
+
   if (stage === 'results' && analysisResult) {
     const nutrition = analysisResult.nutrition || [];
     return (
       <ScrollView style={styles.resultsScreen} contentContainerStyle={styles.resultsContent} showsVerticalScrollIndicator={false}>
         <View style={styles.resultsPhotoWrap}>
-          <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" />
+          {image ? <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" /> : <View style={[styles.resultsPhoto, { alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="document-text-outline" size={54} color={ORANGE}/><Text style={{ color: '#aaa', marginTop: 10, fontSize: 11 }}>Offline text analysis</Text></View>}
           <Pressable onPress={() => setStage('analysis')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
         </View>
         <View style={styles.resultsSheet}>
@@ -254,6 +268,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, cameraEr
           <View style={styles.scanLine} />
         </View>
         <Text style={styles.scanInstruction}>Fit the ingredients or nutrition label inside the frame</Text>
+        <Pressable onPress={() => setStage('manual')} style={{ marginTop: 15, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(20,20,22,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>ENTER LABEL TEXT INSTEAD</Text></Pressable>
       </View>
       <View style={styles.cameraBottom}>
         <Pressable onPress={onChoose} style={styles.cameraSideControl}><Ionicons name="images-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Gallery</Text></Pressable>
@@ -520,6 +535,19 @@ function AppContent() {
     }
   }
 
+  function analyseManualLabel(text) {
+    setAnalysisMessage('');
+    try {
+      const result = analyseLabelText(text);
+      setImage(null);
+      setImageBase64(null);
+      setAnalysisResult(result);
+      setScanStage('results');
+    } catch (error) {
+      setAnalysisMessage(error.message || 'Could not analyse the supplied label text.');
+    }
+  }
+
   async function analyseLabel() {
     setAnalysisMessage('');
     setAnalysisResult(null);
@@ -571,7 +599,7 @@ function AppContent() {
         {activeTab === 'Explore' && selectedInsight && <FeatureToolScreen item={selectedInsight} savedProducts={savedProducts} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
         {activeTab === 'Nearby' && <NearbyScreen />}
         {activeTab === 'Pantry' && (savedReport ? <SavedReportScreen item={savedReport} onBack={() => setSavedReport(null)} /> : <PantryScreen onScan={() => setActiveTab('Scan')} savedProducts={savedProducts} onRemove={removeSavedProduct} onOpen={setSavedReport} />)}
-        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} onSave={saveCurrentProduct} stage={scanStage} setStage={setScanStage} />}
+        {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onManualText={analyseManualLabel} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} onSave={saveCurrentProduct} stage={scanStage} setStage={setScanStage} />}
         {activeTab === 'Profile' && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
       </View>
       <View style={styles.tabBar}>
