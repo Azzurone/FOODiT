@@ -10,16 +10,17 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { analyseLabelText } from './src/core/labelEngine';
+import { useFonts } from 'expo-font';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, Inter_900Black } from '@expo-google-fonts/inter';
 
-// iOS uses Apple's native San Francisco system typeface. Safari uses the same system stack.
-const SYSTEM_FONT = Platform.select({
-  ios: 'System',
-  web: 'Montserrat, sans-serif',
-  default: undefined,
-});
-
+// iOS uses native San Francisco; Android uses bundled Inter, a close SF-style alternative.
+// The web build retains Montserrat.
 function Text({ style, ...props }) {
-  return <NativeText {...props} style={[SYSTEM_FONT ? { fontFamily: SYSTEM_FONT } : null, style]} />;
+  const flatStyle = StyleSheet.flatten(style) || {};
+  const weight = String(flatStyle.fontWeight || '400');
+  const interFont = ({ '100': 'Inter_400Regular', '200': 'Inter_400Regular', '300': 'Inter_400Regular', '400': 'Inter_400Regular', normal: 'Inter_400Regular', '500': 'Inter_500Medium', '600': 'Inter_600SemiBold', '700': 'Inter_700Bold', bold: 'Inter_700Bold', '800': 'Inter_800ExtraBold', '900': 'Inter_900Black' })[weight] || 'Inter_400Regular';
+  const fontFamily = Platform.OS === 'ios' ? 'System' : Platform.OS === 'web' ? 'Montserrat, sans-serif' : interFont;
+  return <NativeText {...props} style={[{ fontFamily }, style]} />;
 }
 
 const ORANGE = '#FF7518';
@@ -637,6 +638,11 @@ function AppContent() {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular, Inter_500Medium, Inter_600SemiBold,
+    Inter_700Bold, Inter_800ExtraBold, Inter_900Black,
+  });
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const id = 'fooddit-montserrat-font';
@@ -648,6 +654,7 @@ export default function App() {
     document.head.appendChild(link);
   }, []);
 
+  if (Platform.OS === 'android' && !fontsLoaded) return null;
   return <SafeAreaProvider><AppContent /></SafeAreaProvider>;
 }
 
