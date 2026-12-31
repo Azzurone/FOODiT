@@ -214,34 +214,45 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
 
   if (stage === 'results' && analysisResult) {
     const nutrition = analysisResult.nutrition || [];
+    const ingredients = analysisResult.ingredients || [];
+    const numeric = nutrition.map(item => Number(String(item.value || '').replace(',', '.').match(/[0-9]+(?:\\.[0-9]+)?/)?.[0] || 0));
+    const maxValue = Math.max(...numeric, 1);
+    const sections = [
+      { title: 'Ingredient intelligence', icon: 'flask-outline', count: ingredients.length, empty: 'No ingredients section was identified.', content: ingredients.map((x, i) => <View key={i} style={styles.intelRow}><View style={styles.intelBullet}/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.name}</Text><Text style={styles.intelBody}>{x.purpose}</Text>{x.evidenceNote ? <Text style={styles.intelMeta}>{x.evidenceNote}</Text> : null}</View></View>) },
+      { title: 'Allergen check', icon: 'shield-checkmark-outline', count: (analysisResult.allergens || []).length, empty: 'No allergen match found in the supplied text. This is not proof of absence.', content: (analysisResult.allergens || []).map((x,i)=><View key={i} style={styles.intelTag}><Ionicons name="alert-circle-outline" size={15} color={ORANGE}/><Text style={styles.intelTagText}>{x}</Text></View>) },
+      { title: 'Precautionary statements', icon: 'alert-circle-outline', count: (analysisResult.precautionaryStatements || []).length, empty: 'No precautionary statement identified.', content: (analysisResult.precautionaryStatements || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) },
+      { title: 'Storage & dates', icon: 'calendar-outline', count: (analysisResult.dateInformation || []).length, empty: 'No date information identified.', content: <><Text style={styles.intelBody}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>{(analysisResult.dateInformation || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>)}</> },
+      { title: 'Needs checking', icon: 'search-outline', count: (analysisResult.unclearOrMissing || []).length, empty: 'No missing sections were flagged by this extraction.', content: (analysisResult.unclearOrMissing || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) }
+    ];
     return (
       <ScrollView style={styles.resultsScreen} contentContainerStyle={styles.resultsContent} showsVerticalScrollIndicator={false}>
         <View style={styles.resultsPhotoWrap}>
-          {image ? <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" /> : <View style={[styles.resultsPhoto, { alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="document-text-outline" size={54} color={ORANGE}/><Text style={{ color: '#aaa', marginTop: 10, fontSize: 11 }}>Offline text analysis</Text></View>}
+          {image ? <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" /> : <View style={[styles.resultsPhoto, { alignItems:'center', justifyContent:'center' }]}><Ionicons name="document-text-outline" size={54} color={ORANGE}/><Text style={{color:'#aaa',marginTop:10,fontSize:11}}>Offline text analysis</Text></View>}
           <Pressable onPress={() => setStage(image ? 'analysis' : 'manual')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
         </View>
         <View style={styles.resultsSheet}>
-          <View style={styles.resultChips}><Text style={styles.resultChip}>FOOD LABEL</Text><Text style={styles.resultChip}>{analysisResult.engine || 'AI ANALYSIS'}</Text></View>
+          <View style={styles.resultChips}><Text style={styles.resultChip}>LABEL REPORT</Text><Text style={styles.resultChip}>{analysisResult.extractionConfidence ? analysisResult.extractionConfidence.toUpperCase()+' CONFIDENCE' : 'EXTRACTION'}</Text></View>
           <Text style={styles.resultsTitle}>{analysisResult.productName || 'Food label analysis'}</Text>
-          <Text style={styles.resultsSubtitle}>{analysisResult.summary || 'Your label information has been extracted.'}</Text>
-          <View style={styles.nutritionGrid}>
-            {nutrition.slice(0, 3).map((item, index) => (
-              <View key={item.nutrient || index} style={[styles.nutritionTile, index === 1 && styles.nutritionTileOrange, index === 2 && styles.nutritionTileBlue]}>
-                <Text style={styles.nutritionName}>{item.nutrient}</Text>
-                <Text style={styles.nutritionValue}>{item.value}</Text>
-                <Text style={styles.nutritionBasis}>{item.basis || ''}</Text>
-              </View>
-            ))}
+          <Text style={styles.resultsSubtitle}>{analysisResult.summary || 'Extracted information from the supplied label.'}</Text>
+          <View style={styles.intelOverview}>
+            <View style={styles.intelOverviewCell}><Text style={styles.intelOverviewValue}>{nutrition.length}</Text><Text style={styles.intelOverviewLabel}>NUTRIENTS</Text></View>
+            <View style={styles.intelOverviewCell}><Text style={styles.intelOverviewValue}>{ingredients.length}</Text><Text style={styles.intelOverviewLabel}>INGREDIENTS</Text></View>
+            <View style={styles.intelOverviewCell}><Text style={styles.intelOverviewValue}>{(analysisResult.allergens || []).length}</Text><Text style={styles.intelOverviewLabel}>ALLERGEN MATCHES</Text></View>
           </View>
-          <Text style={styles.reportHeading}>INGREDIENTS</Text>
-          {(analysisResult.ingredients || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.name}: {x.purpose}</Text>)}
-          <Text style={styles.reportHeading}>ALLERGENS</Text>
-          {(analysisResult.allergens || []).length ? analysisResult.allergens.map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>) : <Text style={styles.reportLine}>No allergen match identified in the supplied text. This is not proof of absence.</Text>}
-          {(analysisResult.precautionaryStatements || []).length ? <><Text style={styles.reportHeading}>PRECAUTIONARY STATEMENTS</Text>{analysisResult.precautionaryStatements.map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}</> : null}
-          <Text style={styles.reportHeading}>STORAGE & DATES</Text>
-          <Text style={styles.reportLine}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>
-          {(analysisResult.dateInformation || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
-          {(analysisResult.unclearOrMissing || []).length ? <><Text style={styles.reportHeading}>NOT FOUND / NEEDS CHECKING</Text>{analysisResult.unclearOrMissing.map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}</> : null}
+          <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="stats-chart-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Nutrition profile</Text><Text style={styles.intelCardSub}>Values exactly as extracted from the label</Text></View></View>
+            {nutrition.length ? nutrition.map((item,index)=>{
+              const amount=numeric[index];
+              const width=Math.max(2,Math.min(100,(amount/maxValue)*100));
+              return <View key={item.nutrient || index} style={styles.nutritionChartRow}><View style={styles.nutritionChartTop}><Text style={styles.nutritionChartName}>{item.nutrient}</Text><Text style={styles.nutritionChartValue}>{item.value}</Text></View><View style={styles.nutritionTrack}><View style={[styles.nutritionFill,{width:width+'%'}]}/></View><Text style={styles.nutritionChartBasis}>{item.basis || 'Basis not stated'}</Text></View>;
+            }) : <Text style={styles.intelBody}>No recognised nutrition values were extracted.</Text>}
+            <Text style={styles.intelFootnote}>Bars compare extracted numbers only. Different units and nutrients are not directly comparable; this is not a health score.</Text>
+          </View>
+          {sections.map(section=><View key={section.title} style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name={section.icon} size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>{section.title}</Text><Text style={styles.intelCardSub}>{section.count} item{section.count===1?'':'s'} identified</Text></View></View>
+            {section.count ? section.content : <Text style={styles.intelBody}>{section.empty}</Text>}
+          </View>)}
+          <View style={styles.intelCard}><Text style={styles.intelCardTitle}>What this report can and cannot tell you</Text><Text style={styles.intelBody}>FOODDiT Core is a deterministic offline text parser. It identifies patterns in the text you supplied; it is not a trained AI model, external evidence service, or regulatory certification system. Ingredient functions are shown only where the local knowledge set has a match.</Text></View>
           <Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text>
           <Pressable onPress={onSave} style={styles.addMealButton}><Text style={styles.addMealText}>Save to Pantry</Text><Ionicons name="bookmark-outline" size={20} color="#fff" /></Pressable>
           <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={[styles.addMealButton,{marginTop:10,backgroundColor:'#29292d'}]}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
@@ -850,4 +861,30 @@ const styles = StyleSheet.create({
   tabLabel: { color: '#77747c', fontSize: 9, fontWeight: '700' },
   tabLabelActive: { color: ORANGE },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
+
+  intelOverview: { flexDirection:'row', padding:14, borderRadius:16, backgroundColor:'#201d20', borderWidth:1, borderColor:'#383238', marginBottom:12 },
+  intelOverviewCell: { flex:1, alignItems:'center', gap:4 },
+  intelOverviewValue: { color:'#fff', fontSize:21, fontWeight:'900' },
+  intelOverviewLabel: { color:'#aaa6ad', fontSize:7, letterSpacing:0.7, fontWeight:'800', textAlign:'center' },
+  intelCard: { padding:15, borderRadius:18, backgroundColor:'#1b1a1d', borderWidth:1, borderColor:'#343137', marginBottom:11 },
+  intelCardHead: { flexDirection:'row', alignItems:'center', gap:11, marginBottom:14 },
+  intelIcon: { width:38, height:38, borderRadius:12, backgroundColor:'#302016', alignItems:'center', justifyContent:'center' },
+  intelCardTitle: { color:'#f7f5f3', fontSize:13, fontWeight:'900' },
+  intelCardSub: { color:'#918d95', fontSize:9, marginTop:3 },
+  nutritionChartRow: { marginBottom:13 },
+  nutritionChartTop: { flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom:6 },
+  nutritionChartName: { color:'#e9e6e8', fontSize:10, fontWeight:'700' },
+  nutritionChartValue: { color:'#fff', fontSize:11, fontWeight:'900' },
+  nutritionTrack: { height:7, borderRadius:5, backgroundColor:'#343137', overflow:'hidden' },
+  nutritionFill: { height:7, borderRadius:5, backgroundColor:ORANGE },
+  nutritionChartBasis: { color:'#85818a', fontSize:8, marginTop:4 },
+  intelFootnote: { color:'#8d8991', fontSize:9, lineHeight:14, marginTop:4 },
+  intelRow: { flexDirection:'row', alignItems:'flex-start', gap:10, marginBottom:13 },
+  intelBullet: { width:7, height:7, borderRadius:4, backgroundColor:ORANGE, marginTop:5 },
+  intelTitle: { color:'#f4f1f2', fontSize:11, fontWeight:'800' },
+  intelBody: { color:'#c5c0c7', fontSize:10, lineHeight:17, marginTop:5 },
+  intelMeta: { color:'#89848d', fontSize:8, lineHeight:13, marginTop:4 },
+  intelTag: { flexDirection:'row', alignItems:'center', gap:8, paddingVertical:7 },
+  intelTagText: { color:'#eee9ec', fontSize:11, fontWeight:'700' },
+
 });
