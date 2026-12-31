@@ -203,12 +203,12 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
   if (stage === 'manual') {
     return <ScrollView style={{ flex: 1, backgroundColor: '#09090a' }} contentContainerStyle={{ padding: 22, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={() => setStage('scan')} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Back to scanner</Text></Pressable>
-      <Eyebrow dot>FOODDiT CORE · OFFLINE MODE</Eyebrow>
+      <Eyebrow dot>FOODDiT CORE · TEXT ANALYSIS</Eyebrow>
       <Text style={styles.heroTitle}>Read the{'\n'}<Text style={styles.orange}>label text.</Text></Text>
-      <Text style={styles.detailBody}>Paste or type the text printed on the package. FOODDiT Core will analyse it on this device. Image-to-text OCR is a separate development step.</Text>
+      <Text style={styles.detailBody}>Paste or type the text printed on the package. FOODDiT Core analyses the label locally, then checks unrecognised ingredient names against an online chemistry reference when available.</Text>
       <TextInput value={manualText} onChangeText={setManualText} multiline textAlignVertical="top" placeholder={'Product name\nIngredients: ...\nNutrition information: ...'} placeholderTextColor="#77747c" style={{ minHeight: 240, padding: 16, borderRadius: 17, borderWidth: 1, borderColor: '#38353a', backgroundColor: '#171719', color: '#fff', fontSize: 13, lineHeight: 20 }} />
       {analysisMessage ? <Text style={styles.cameraError}>{analysisMessage}</Text> : null}
-      <View style={{ marginTop: 16 }}><PrimaryButton title="Analyse text offline" icon="sparkles-outline" onPress={() => onManualText(manualText)} /></View>
+      <View style={{ marginTop: 16 }}><PrimaryButton title="Analyse label text" icon="sparkles-outline" onPress={() => onManualText(manualText)} /></View>
       <Text style={{ color: '#858188', fontSize: 10, lineHeight: 16, marginTop: 13 }}>No photo or text is uploaded by this offline analysis path. Results depend on the accuracy and completeness of the supplied text.</Text>
     </ScrollView>;
   }
