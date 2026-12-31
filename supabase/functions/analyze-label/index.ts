@@ -89,9 +89,6 @@ serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers });
 
   try {
-    const apiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!apiKey) return new Response(JSON.stringify({ error: "AI is not configured yet. The project administrator must add the server-side Gemini key." }), { status: 503, headers });
-
     const body = await req.json();
     const imageBase64 = body?.imageBase64;
     const mimeType = body?.mimeType;
@@ -102,6 +99,8 @@ serve(async (req) => {
     }
     if (typeof imageBase64 !== "string" || !imageBase64.length) return new Response(JSON.stringify({ error: "No image was received. Please take the label photo again." }), { status: 400, headers });
     if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return new Response(JSON.stringify({ error: "Please upload a JPG, PNG, or WebP image." }), { status: 400, headers });
+    const apiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!apiKey) return new Response(JSON.stringify({ error: "AI is not configured yet. The project administrator must add the server-side Gemini key." }), { status: 503, headers });
     if (imageBase64.length > 10_500_000) return new Response(JSON.stringify({ error: "This image is too large. Please choose a smaller or compressed photo." }), { status: 413, headers });
 
     const prompt = `You are FOODDiT, a careful food-package label reader. Read only information visible in the supplied image.
