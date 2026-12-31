@@ -214,16 +214,48 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
   }
 
   if (stage === 'results' && analysisResult) {
-    const nutrition = analysisResult.nutrition || [];
-    const ingredients = analysisResult.ingredients || [];
-    const numeric = nutrition.map(item => Number(String(item.value || '').replace(',', '.').match(/[0-9]+(?:\\.[0-9]+)?/)?.[0] || 0));
-    const maxValue = Math.max(...numeric, 1);
+    const nutrition = Array.isArray(analysisResult.nutrition) ? analysisResult.nutrition : [];
+    const ingredients = Array.isArray(analysisResult.ingredients) ? analysisResult.ingredients : [];
+    const allergens = Array.isArray(analysisResult.allergens) ? analysisResult.allergens : [];
+    const warnings = Array.isArray(analysisResult.precautionaryStatements) ? analysisResult.precautionaryStatements : [];
+    const missing = Array.isArray(analysisResult.unclearOrMissing) ? analysisResult.unclearOrMissing : [];
+    const parseAmount = value => {
+      const match = String(value || '').replace(/,/g, '').match(/-?\\d+(?:\\.\\d+)?/);
+      return match ? Number(match[0]) : null;
+    };
+    const nutrientNumber = item => parseAmount(item.value);
+    const nutrient = pattern => nutrition.find(item => pattern.test(String(item.nutrient || '').toLowerCase()));
+    const sugar = nutrient(/total sugars|sugars|sugar/);
+    const addedSugar = nutrient(/added sugars/);
+    const fibre = nutrient(/dietary fibre|dietary fiber|fibre|fiber/);
+    const protein = nutrient(/protein/);
+    const sodium = nutrient(/sodium/);
+    const energy = nutrient(/energy|calories/);
+    const hasSugarIngredient = ingredients.some(item => /\\b(sugar|glucose|fructose|syrup)\\b/i.test(String(item.name || '')));
+    const observations = [];
+    if (ingredients.length) observations.push({ kind:'positive', title:'Ingredient list detected', detail: ingredients.length + ' ingredient entr' + (ingredients.length === 1 ? 'y' : 'ies') + ' were extracted. Check the original pack for OCR omissions.' });
+    if (fibre && nutrientNumber(fibre) > 0) observations.push({ kind:'positive', title:'Fibre is declared', detail: fibre.value + (fibre.basis ? ' · ' + fibre.basis : '') + '. This is a label observation, not a product rating.' });
+    if (protein && nutrientNumber(protein) > 0) observations.push({ kind:'positive', title:'Protein is declared', detail: protein.value + (protein.basis ? ' · ' + protein.basis : '') + '. Whether that is a meaningful amount depends on the serving and context.' });
+    if (analysisResult.storageInstructions) observations.push({ kind:'positive', title:'Storage guidance found', detail:'The package appears to include storage instructions.' });
+    const considerations = [];
+    if (hasSugarIngredient) considerations.push({ title:'Sugar-containing ingredient listed', detail:'Sugar, glucose, fructose or syrup appears in the extracted ingredient list. Ingredient order and quantity matter; this alone does not quantify added sugar.' });
+    if (addedSugar) considerations.push({ title:'Added sugars declared', detail: addedSugar.value + (addedSugar.basis ? ' · ' + addedSugar.basis : '') + '. Interpret this using the stated serving basis.' });
+    if (allergens.length) considerations.push({ title:'Allergen matches found', detail: allergens.join(', ') + '. Verify the exact allergen statement on the physical package.' });
+    if (warnings.length) considerations.push({ title:'Precautionary warning found', detail: warnings.join(' · ') });
+    if (missing.length) considerations.push({ title:'Some information needs checking', detail: missing.slice(0,3).join(' · ') });
+    if (!considerations.length) considerations.push({ title:'No major flag could be established', detail:'This does not mean the product has no drawbacks. The available extraction may be incomplete.' });
+    const macroItems = [protein, nutrient(/carbohydrate|carbs/), nutrient(/total fat|fat/)].filter(Boolean);
+    const macroNumbers = macroItems.map(nutrientNumber);
+    const macroCanCompare = macroItems.length === 3 && macroNumbers.every(n => n !== null && n >= 0) &&
+      macroItems.every(item => /g/i.test(String(item.value || ''))) &&
+      macroItems.every(item => String(item.basis || '').toLowerCase() === String(macroItems[0].basis || '').toLowerCase());
+    const macroTotal = macroCanCompare ? macroNumbers.reduce((sum,n)=>sum+n,0) : 0;
     const sections = [
-      { title: 'Ingredient intelligence', icon: 'flask-outline', count: ingredients.length, empty: 'No ingredients section was identified.', content: ingredients.map((x, i) => <View key={i} style={styles.intelRow}><View style={styles.intelBullet}/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.name}</Text><Text style={styles.intelBody}>{x.purpose}</Text>{x.evidenceNote ? <Text style={styles.intelMeta}>{x.evidenceNote}</Text> : null}</View></View>) },
-      { title: 'Allergen check', icon: 'shield-checkmark-outline', count: (analysisResult.allergens || []).length, empty: 'No allergen match found in the supplied text. This is not proof of absence.', content: (analysisResult.allergens || []).map((x,i)=><View key={i} style={styles.intelTag}><Ionicons name="alert-circle-outline" size={15} color={ORANGE}/><Text style={styles.intelTagText}>{x}</Text></View>) },
-      { title: 'Precautionary statements', icon: 'alert-circle-outline', count: (analysisResult.precautionaryStatements || []).length, empty: 'No precautionary statement identified.', content: (analysisResult.precautionaryStatements || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) },
+      { title: 'Ingredient intelligence', icon: 'flask-outline', count: ingredients.length, empty: 'No ingredients section was identified. This is missing information, not proof that the product has no ingredients.', content: ingredients.map((x, i) => <View key={i} style={styles.intelRow}><View style={styles.intelBullet}/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.name || 'Unclear ingredient'}</Text><Text style={styles.intelBody}>{x.purpose || 'FOODDiT has not identified a verified function for this ingredient yet.'}</Text>{x.evidenceNote ? <Text style={styles.intelMeta}>{x.evidenceNote}</Text> : null}</View></View>) },
+      { title: 'Allergen check', icon: 'shield-checkmark-outline', count: allergens.length, empty: 'No allergen match found in the supplied text. This is not proof of absence; OCR and incomplete labels can miss warnings.', content: allergens.map((x,i)=><View key={i} style={styles.intelTag}><Ionicons name="alert-circle-outline" size={15} color={ORANGE}/><Text style={styles.intelTagText}>{x}</Text></View>) },
+      { title: 'Precautionary statements', icon: 'alert-circle-outline', count: warnings.length, empty: 'No precautionary statement was identified in the extracted text.', content: warnings.map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) },
       { title: 'Storage & dates', icon: 'calendar-outline', count: (analysisResult.dateInformation || []).length, empty: 'No date information identified.', content: <><Text style={styles.intelBody}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>{(analysisResult.dateInformation || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>)}</> },
-      { title: 'Needs checking', icon: 'search-outline', count: (analysisResult.unclearOrMissing || []).length, empty: 'No missing sections were flagged by this extraction.', content: (analysisResult.unclearOrMissing || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) }
+      { title: 'Needs checking', icon: 'search-outline', count: missing.length, empty: 'No missing sections were flagged. Extraction can still contain errors.', content: missing.map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) }
     ];
     return (
       <ScrollView style={styles.resultsScreen} contentContainerStyle={styles.resultsContent} showsVerticalScrollIndicator={false}>
@@ -232,29 +264,63 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <Pressable onPress={() => setStage(image ? 'analysis' : 'manual')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
         </View>
         <View style={styles.resultsSheet}>
-          <View style={styles.resultChips}><Text style={styles.resultChip}>LABEL REPORT</Text><Text style={styles.resultChip}>{analysisResult.extractionConfidence ? analysisResult.extractionConfidence.toUpperCase()+' CONFIDENCE' : 'EXTRACTION'}</Text></View>
+          <View style={styles.resultChips}><Text style={styles.resultChip}>LABEL REPORT</Text><Text style={styles.resultChip}>{analysisResult.extractionConfidence ? String(analysisResult.extractionConfidence).toUpperCase()+' CONFIDENCE' : 'EXTRACTION'}</Text></View>
           <Text style={styles.resultsTitle}>{analysisResult.productName || 'Food label analysis'}</Text>
           <Text style={styles.resultsSubtitle}>{analysisResult.summary || 'Extracted information from the supplied label.'}</Text>
-          <View style={styles.intelOverview}>
-            <View style={styles.intelOverviewCell}><Text style={styles.intelOverviewValue}>{nutrition.length}</Text><Text style={styles.intelOverviewLabel}>NUTRIENTS</Text></View>
-            <View style={styles.intelOverviewCell}><Text style={styles.intelOverviewValue}>{ingredients.length}</Text><Text style={styles.intelOverviewLabel}>INGREDIENTS</Text></View>
-            <View style={styles.intelOverviewCell}><Text style={styles.intelOverviewValue}>{(analysisResult.allergens || []).length}</Text><Text style={styles.intelOverviewLabel}>ALLERGEN MATCHES</Text></View>
+
+          <View style={styles.dashboardGrid}>
+            {[
+              {label:'NUTRIENTS',value:nutrition.length,icon:'stats-chart-outline'},
+              {label:'INGREDIENTS',value:ingredients.length,icon:'flask-outline'},
+              {label:'ALLERGEN FLAGS',value:allergens.length,icon:'alert-circle-outline'},
+              {label:'TO REVIEW',value:missing.length,icon:'search-outline'}
+            ].map(item=><View key={item.label} style={styles.dashboardTile}><Ionicons name={item.icon} size={17} color={ORANGE}/><Text style={styles.dashboardValue}>{item.value}</Text><Text style={styles.dashboardLabel}>{item.label}</Text></View>)}
+          </View>
+
+          <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="analytics-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Nutrition dashboard</Text><Text style={styles.intelCardSub}>Declared values extracted from this package</Text></View></View>
+            <View style={styles.nutritionHighlights}>
+              {[{label:'Energy',item:energy},{label:'Protein',item:protein},{label:'Sugars',item:sugar},{label:'Sodium',item:sodium}].map(x=><View key={x.label} style={styles.nutritionHighlight}><Text style={styles.nutritionHighlightLabel}>{x.label.toUpperCase()}</Text><Text style={styles.nutritionHighlightValue}>{x.item ? x.item.value : '—'}</Text><Text style={styles.nutritionHighlightBasis}>{x.item?.basis || 'Not extracted'}</Text></View>)}
+            </View>
+            <Text style={styles.chartHeading}>Declared nutrient values</Text>
+            {nutrition.length ? nutrition.map((item,index)=>{
+              const amount=nutrientNumber(item);
+              const comparable=amount !== null && amount >= 0;
+              const width=comparable ? Math.max(1,Math.min(100,(amount/(Math.max(...nutrition.map(nutrientNumber).filter(n=>n!==null),1)))*100)) : 0;
+              return <View key={item.nutrient || index} style={styles.nutritionChartRow}><View style={styles.nutritionChartTop}><Text style={styles.nutritionChartName}>{item.nutrient || 'Nutrient'}</Text><Text style={styles.nutritionChartValue}>{item.value || 'Value unclear'}</Text></View>{comparable ? <View style={styles.nutritionTrack}><View style={[styles.nutritionFill,{width:width+'%'}]}/></View> : <View style={styles.nutritionUnknown}><Text style={styles.nutritionUnknownText}>Numeric value not confidently read</Text></View>}<Text style={styles.nutritionChartBasis}>{item.basis || 'Serving basis not stated'}</Text></View>;
+            }) : <Text style={styles.intelBody}>No recognised nutrition values were extracted.</Text>}
+            <Text style={styles.intelFootnote}>Each bar is scaled against the largest extracted number in this report. Different nutrients, units and serving bases are not directly comparable. These bars are visual aids, not nutrient targets or a health score.</Text>
+            <View style={styles.chartDivider}/>
+            <Text style={styles.chartHeading}>Macronutrient composition</Text>
+            {macroCanCompare && macroTotal > 0 ? <><View style={styles.macroStack}>{macroNumbers.map((n,i)=><View key={macroItems[i].nutrient} style={[styles.macroSegment,{flex:n || 0.001,backgroundColor:[ORANGE,'#e9b36a','#8e83c9'][i]}]}/>)}</View><View style={styles.macroLegend}>{macroItems.map((item,i)=><View key={item.nutrient} style={styles.macroLegendItem}><View style={[styles.macroDot,{backgroundColor:[ORANGE,'#e9b36a','#8e83c9'][i]}]}/><Text style={styles.macroLegendText}>{item.nutrient}: {item.value}</Text></View>)}</View></> : <Text style={styles.intelBody}>A macro split chart is withheld because all three values (protein, carbohydrate and total fat) must be present in grams on the same serving basis. No missing value is treated as zero.</Text>}
+          </View>
+
+          <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="thumbs-up-outline" size={18} color="#8bd5a5"/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Label positives</Text><Text style={styles.intelCardSub}>Observations supported by extracted information</Text></View></View>
+            {observations.length ? observations.map((x,i)=><View key={i} style={styles.insightBulletRow}><Ionicons name="checkmark-circle-outline" size={18} color="#8bd5a5"/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.title}</Text><Text style={styles.intelBody}>{x.detail}</Text></View></View>) : <Text style={styles.intelBody}>The available label text does not support a clear positive observation. More complete label information may help.</Text>}
           </View>
           <View style={styles.intelCard}>
-            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="stats-chart-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Nutrition profile</Text><Text style={styles.intelCardSub}>Values exactly as extracted from the label</Text></View></View>
-            {nutrition.length ? nutrition.map((item,index)=>{
-              const amount=numeric[index];
-              const width=Math.max(2,Math.min(100,(amount/maxValue)*100));
-              return <View key={item.nutrient || index} style={styles.nutritionChartRow}><View style={styles.nutritionChartTop}><Text style={styles.nutritionChartName}>{item.nutrient}</Text><Text style={styles.nutritionChartValue}>{item.value}</Text></View><View style={styles.nutritionTrack}><View style={[styles.nutritionFill,{width:width+'%'}]}/></View><Text style={styles.nutritionChartBasis}>{item.basis || 'Basis not stated'}</Text></View>;
-            }) : <Text style={styles.intelBody}>No recognised nutrition values were extracted.</Text>}
-            <Text style={styles.intelFootnote}>Bars compare extracted numbers only. Different units and nutrients are not directly comparable; this is not a health score.</Text>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="alert-circle-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Things to consider</Text><Text style={styles.intelCardSub}>Potential flags and information gaps, not a verdict</Text></View></View>
+            {considerations.map((x,i)=><View key={i} style={styles.insightBulletRow}><Ionicons name="information-circle-outline" size={18} color={ORANGE}/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.title}</Text><Text style={styles.intelBody}>{x.detail}</Text></View></View>)}
           </View>
+
+          <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="book-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Nutrition help</Text><Text style={styles.intelCardSub}>What these label terms mean</Text></View></View>
+            {[
+              ['Energy','Energy is the amount of energy provided by the food. Compare products using the same basis, such as per 100 g or per serving.'],
+              ['Protein','Protein contributes amino acids needed for growth and maintenance. The amount per serving matters; a number alone does not establish that a product is high in protein.'],
+              ['Carbohydrate and sugars','Total carbohydrate can include sugars and other carbohydrate types. Total sugars and added sugars are different label measures.'],
+              ['Fibre','Dietary fibre is a component of food associated with normal digestive function. Declared amounts should be read with the serving size.'],
+              ['Fat and sodium','Fat is a broad nutrient category; saturated and trans fat are separate measures. Sodium is not the same unit as salt.']
+            ].map(([heading,body])=><View key={heading} style={styles.helpRow}><Text style={styles.intelTitle}>{heading}</Text><Text style={styles.intelBody}>{body}</Text></View>)}
+          </View>
+
           {sections.map(section=><View key={section.title} style={styles.intelCard}>
             <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name={section.icon} size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>{section.title}</Text><Text style={styles.intelCardSub}>{section.count} item{section.count===1?'':'s'} identified</Text></View></View>
             {section.count ? section.content : <Text style={styles.intelBody}>{section.empty}</Text>}
           </View>)}
-          <View style={styles.intelCard}><Text style={styles.intelCardTitle}>What this report can and cannot tell you</Text><Text style={styles.intelBody}>FOODDiT Core is a deterministic offline text parser. It identifies patterns in the text you supplied; it is not a trained AI model, external evidence service, or regulatory certification system. Ingredient functions are shown only where the local knowledge set has a match.</Text></View>
-          <Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text>
+          <View style={styles.intelCard}><Text style={styles.intelCardTitle}>How to read this report</Text><Text style={styles.intelBody}>The report describes information extracted from the supplied label. A positive observation is not an endorsement, and a consideration is not automatically evidence of harm. OCR, serving-size alignment and parser interpretation can be wrong. Check the original package, especially allergen and date statements.</Text><Text style={styles.intelBody}>FOODDiT Core offline analysis is a deterministic text parser, not a trained AI model or external evidence service. It does not certify regulatory compliance or determine whether a product is suitable for an individual.</Text></View>
+          <Text style={styles.reportSafety}>{analysisResult.safetyNote || 'Verify extracted details against the original packaging before relying on this report.'}</Text>
           <Pressable onPress={onSave} style={styles.addMealButton}><Text style={styles.addMealText}>Save to Pantry</Text><Ionicons name="bookmark-outline" size={20} color="#fff" /></Pressable>
           <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={[styles.addMealButton,{marginTop:10,backgroundColor:'#29292d'}]}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
         </View>
@@ -885,6 +951,27 @@ const styles = StyleSheet.create({
   tabLabelActive: { color: ORANGE },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
 
+  dashboardGrid: { flexDirection:'row', flexWrap:'wrap', justifyContent:'space-between', gap:9, marginBottom:12 },
+  dashboardTile: { width:'48%', minHeight:91, padding:13, borderRadius:15, backgroundColor:'#211f22', borderWidth:1, borderColor:'#39353b' },
+  dashboardValue: { color:'#fff', fontSize:23, fontWeight:'900', marginTop:7 },
+  dashboardLabel: { color:'#9a959e', fontSize:8, letterSpacing:0.8, fontWeight:'800', marginTop:2 },
+  nutritionHighlights: { flexDirection:'row', flexWrap:'wrap', justifyContent:'space-between', gap:8, marginBottom:17 },
+  nutritionHighlight: { width:'48%', padding:12, borderRadius:13, backgroundColor:'#242226', borderWidth:1, borderColor:'#39353b' },
+  nutritionHighlightLabel: { color:'#a39da6', fontSize:8, letterSpacing:0.8, fontWeight:'800' },
+  nutritionHighlightValue: { color:'#fff', fontSize:18, fontWeight:'900', marginTop:6 },
+  nutritionHighlightBasis: { color:'#89838d', fontSize:8, marginTop:4 },
+  chartHeading: { color:'#f2eff2', fontSize:11, fontWeight:'800', marginBottom:12 },
+  nutritionUnknown: { height:7, borderRadius:5, backgroundColor:'#343137', justifyContent:'center' },
+  nutritionUnknownText: { color:'#a39da6', fontSize:7 },
+  chartDivider: { height:1, backgroundColor:'#39353b', marginVertical:17 },
+  macroStack: { height:16, flexDirection:'row', overflow:'hidden', borderRadius:8, backgroundColor:'#343137' },
+  macroSegment: { height:16 },
+  macroLegend: { marginTop:12, gap:8 },
+  macroLegendItem: { flexDirection:'row', alignItems:'center', gap:8 },
+  macroDot: { width:8, height:8, borderRadius:4 },
+  macroLegendText: { color:'#c8c2ca', fontSize:9 },
+  insightBulletRow: { flexDirection:'row', alignItems:'flex-start', gap:10, marginBottom:13 },
+  helpRow: { paddingVertical:10, borderBottomWidth:1, borderBottomColor:'#343137' },
   intelOverview: { flexDirection:'row', padding:14, borderRadius:16, backgroundColor:'#201d20', borderWidth:1, borderColor:'#383238', marginBottom:12 },
   intelOverviewCell: { flex:1, alignItems:'center', gap:4 },
   intelOverviewValue: { color:'#fff', fontSize:21, fontWeight:'900' },
