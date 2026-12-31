@@ -27,4 +27,4 @@ jobs:
             echo "Missing SUPABASE_ACCESS_TOKEN secret or SUPABASE_PROJECT_ID variable."
             exit 1
           fi
-          supabase functions deploy analyze-label --project-ref "$SUPABASE_PROJECT_ID"
+          supabase functions deploy analyze-label --project-ref "$SUPABASE_PROJECT_ID" --yes
