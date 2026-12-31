@@ -201,6 +201,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
       <Text style={styles.heroTitle}>Read the{'\n'}<Text style={styles.orange}>label text.</Text></Text>
       <Text style={styles.detailBody}>Paste or type the text printed on the package. FOODDiT Core will analyse it on this device. Image-to-text OCR is a separate development step.</Text>
       <TextInput value={manualText} onChangeText={setManualText} multiline textAlignVertical="top" placeholder={'Product name\nIngredients: ...\nNutrition information: ...'} placeholderTextColor="#77747c" style={{ minHeight: 240, padding: 16, borderRadius: 17, borderWidth: 1, borderColor: '#38353a', backgroundColor: '#171719', color: '#fff', fontSize: 13, lineHeight: 20 }} />
+      {analysisMessage ? <Text style={styles.cameraError}>{analysisMessage}</Text> : null}
       <View style={{ marginTop: 16 }}><PrimaryButton title="Analyse text offline" icon="sparkles-outline" onPress={() => onManualText(manualText)} /></View>
       <Text style={{ color: '#858188', fontSize: 10, lineHeight: 16, marginTop: 13 }}>No photo or text is uploaded by this offline analysis path. Results depend on the accuracy and completeness of the supplied text.</Text>
     </ScrollView>;
@@ -212,10 +213,10 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
       <ScrollView style={styles.resultsScreen} contentContainerStyle={styles.resultsContent} showsVerticalScrollIndicator={false}>
         <View style={styles.resultsPhotoWrap}>
           {image ? <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" /> : <View style={[styles.resultsPhoto, { alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="document-text-outline" size={54} color={ORANGE}/><Text style={{ color: '#aaa', marginTop: 10, fontSize: 11 }}>Offline text analysis</Text></View>}
-          <Pressable onPress={() => setStage('analysis')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+          <Pressable onPress={() => setStage(image ? 'analysis' : 'manual')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
         </View>
         <View style={styles.resultsSheet}>
-          <View style={styles.resultChips}><Text style={styles.resultChip}>FOOD LABEL</Text><Text style={styles.resultChip}>AI ANALYSIS</Text></View>
+          <View style={styles.resultChips}><Text style={styles.resultChip}>FOOD LABEL</Text><Text style={styles.resultChip}>{analysisResult.engine || 'AI ANALYSIS'}</Text></View>
           <Text style={styles.resultsTitle}>{analysisResult.productName || 'Food label analysis'}</Text>
           <Text style={styles.resultsSubtitle}>{analysisResult.summary || 'Your label information has been extracted.'}</Text>
           <View style={styles.nutritionGrid}>
@@ -230,10 +231,12 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <Text style={styles.reportHeading}>INGREDIENTS</Text>
           {(analysisResult.ingredients || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x.name}: {x.purpose}</Text>)}
           <Text style={styles.reportHeading}>ALLERGENS</Text>
-          {(analysisResult.allergens || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
+          {(analysisResult.allergens || []).length ? analysisResult.allergens.map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>) : <Text style={styles.reportLine}>No allergen match identified in the supplied text. This is not proof of absence.</Text>}
+          {(analysisResult.precautionaryStatements || []).length ? <><Text style={styles.reportHeading}>PRECAUTIONARY STATEMENTS</Text>{analysisResult.precautionaryStatements.map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}</> : null}
           <Text style={styles.reportHeading}>STORAGE & DATES</Text>
           <Text style={styles.reportLine}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>
           {(analysisResult.dateInformation || []).map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}
+          {(analysisResult.unclearOrMissing || []).length ? <><Text style={styles.reportHeading}>NOT FOUND / NEEDS CHECKING</Text>{analysisResult.unclearOrMissing.map((x, i) => <Text key={i} style={styles.reportLine}>• {x}</Text>)}</> : null}
           <Text style={styles.reportSafety}>{analysisResult.safetyNote}</Text>
           <Pressable onPress={onSave} style={styles.addMealButton}><Text style={styles.addMealText}>Save to Pantry</Text><Ionicons name="bookmark-outline" size={20} color="#fff" /></Pressable>
           <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={[styles.addMealButton,{marginTop:10,backgroundColor:'#29292d'}]}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
