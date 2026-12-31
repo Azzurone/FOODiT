@@ -20,6 +20,69 @@ const responseSchema = {
   safetyNote: "string"
 };
 
+
+const KNOWN_INGREDIENTS = new Set([
+  "citric acid", "ascorbic acid", "sodium bicarbonate", "baking soda",
+  "sodium benzoate", "potassium sorbate", "lecithin", "xanthan gum",
+  "pectin", "guar gum", "mono- and diglycerides", "tbhq", "bha", "bht",
+  "sugar", "glucose", "fructose", "amla", "water", "salt", "sodium chloride",
+  "starch", "corn starch", "modified starch", "vegetable oil", "palm oil",
+  "sunflower oil", "milk", "milk solids"
+]);
+
+async function researchUnknownIngredient(name: string) {
+  const clean = String(name || "").trim().replace(/\s+/g, " ").slice(0, 100);
+  if (!clean || clean.length < 2) return null;
+  const url = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" +
+    encodeURIComponent(clean) + "/property/MolecularFormula,MolecularWeight,IUPACName/JSON";
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(6500), headers: { "Accept": "application/json" } });
+    if (!response.ok) return {
+      status: "no_match",
+      note: "No confident PubChem chemical-identity match was found. This does not mean the ingredient is unknown or unsafe.",
+      sourceName: "PubChem",
+      sourceUrl: "https://pubchem.ncbi.nlm.nih.gov/"
+    };
+    const data = await response.json();
+    const p = data?.PropertyTable?.Properties?.[0];
+    if (!p?.CID) return { status: "no_match", note: "No confident chemical identity match was returned.", sourceName: "PubChem", sourceUrl: "https://pubchem.ncbi.nlm.nih.gov/" };
+    let description = "";
+    try {
+      const d = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + p.CID + "/description/JSON", { signal: AbortSignal.timeout(4500) });
+      if (d.ok) {
+        const dj = await d.json();
+        description = (dj?.InformationList?.Information || [])
+          .map((x: any) => x.Description || "")
+          .find((x: string) => typeof x === "string" && x.length > 35) || "";
+      }
+    } catch { }
+    return {
+      status: "matched",
+      database: "PubChem",
+      cid: p.CID,
+      molecularFormula: p.MolecularFormula || null,
+      molecularWeight: p.MolecularWeight ?? null,
+      iupacName: p.IUPACName || null,
+      description: description.slice(0, 900),
+      sourceName: "PubChem",
+      sourceUrl: "https://pubchem.ncbi.nlm.nih.gov/compound/" + p.CID,
+      limitation: "Chemical identity information only. It does not establish food function, food-grade status, safety, dose, regulatory permission, or that this is the exact substance in the scanned product."
+    };
+  } catch {
+    return { status: "unavailable", note: "The ingredient research source could not be reached. Try again later.", sourceName: "PubChem", sourceUrl: "https://pubchem.ncbi.nlm.nih.gov/" };
+  }
+}
+
+async function discoverIngredientResearch(ingredients: any[]) {
+  const candidates = ingredients
+    .filter((item) => item && typeof item.name === "string" && !KNOWN_INGREDIENTS.has(item.name.trim().toLowerCase()))
+    .slice(0, 5);
+  return await Promise.all(candidates.map(async (item) => ({
+    ingredientName: item.name,
+    research: await researchUnknownIngredient(item.name)
+  })));
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const headers = { ...corsHeaders, "Content-Type": "application/json" };
@@ -95,6 +158,16 @@ Do not infer missing ingredients, values, dates, product composition, shelf life
     if (!result || typeof result.productName !== "string" || !Array.isArray(result.ingredients) || !Array.isArray(result.nutrition) || !Array.isArray(result.allergens)) {
       throw new Error("The AI response did not match the expected label structure.");
     }
+    const ingredientResearch = await discoverIngredientResearch(result.ingredients);
+    for (const item of result.ingredients) {
+      const match = ingredientResearch.find((entry) => entry.ingredientName.toLowerCase() === String(item.name || "").toLowerCase());
+      if (match) item.onlineResearch = match.research;
+    }
+    result.ingredientResearchSummary = {
+      researched: ingredientResearch.length,
+      source: "PubChem",
+      note: "Only previously unrecognised ingredient names are checked. PubChem chemical records do not verify food-use functions, safety, permitted quantities, or regulatory status."
+    };
     return new Response(JSON.stringify({ result }), { status: 200, headers });
   } catch (error) {
     console.error("FOODDiT analysis error:", error);
