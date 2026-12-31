@@ -10,7 +10,7 @@ const responseSchema = {
   productName: "string",
   extractionConfidence: "high | medium | low",
   summary: "string",
-  ingredients: [{ name: "string", purpose: "string", evidenceNote: "string" }],
+  ingredients: [{ name: "string", purpose: "string", evidenceNote: "string", category: "string", commonNames: ["string"], sourceRole: "string", origin: "string", processingMethod: "string", regulatoryContext: "string", knownConsiderations: "string", detailConfidence: "high | medium | low" }],
   nutrition: [{ nutrient: "string", value: "string", basis: "string" }],
   allergens: ["string"],
   precautionaryStatements: ["string"],
@@ -107,7 +107,7 @@ serve(async (req) => {
 Return one JSON object matching this shape exactly:
 ${JSON.stringify(responseSchema)}
 Extract product name, ingredients, nutrition values and their stated basis (per 100 g, per serving, etc.), declared allergens, precautionary "may contain" statements, storage instructions and printed date information.
-Do not infer missing ingredients, values, dates, product composition, shelf life or safety. If text is unreadable, put it in unclearOrMissing and lower extractionConfidence. Keep units exactly as printed. Do not convert values. Ingredient purposes may use general food-science knowledge, but distinguish established functions from uncertain interpretation in evidenceNote. Do not diagnose or make medical claims. Never declare food safe to eat from a photograph. If the image is not a food label, say so in summary and set confidence to low. Do not invent sources or claim external verification. safetyNote must state that the physical package and official instructions take priority.`;
+Do not infer missing ingredients, values, dates, product composition, shelf life or safety. If text is unreadable, put it in unclearOrMissing and lower extractionConfidence. Keep units exactly as printed. Do not convert values. For EACH ingredient, provide a detailed profile when reliably known: category (for example fruit, sweetener, preservative, acidulant, thickener, oil, mineral), common names, likely technological or culinary role, natural/source origin where established, typical processing where established, relevant regulatory context only when jurisdiction and source are known, and known considerations. Keep each field concise but informative. Never invent manufacturing details, exact source, quantities, health effects, interactions, safety conclusions or regulatory approvals. If not reliably known, leave the field empty and explain uncertainty in evidenceNote. Distinguish label facts from general food-science knowledge. Do not diagnose or make medical claims. Never declare food safe to eat from a photograph. If the image is not a food label, say so in summary and set confidence to low. Do not invent sources or claim external verification. safetyNote must state that the physical package and official instructions take priority.`;
 
     const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
     const requestBody = JSON.stringify({
