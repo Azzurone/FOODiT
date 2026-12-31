@@ -12,13 +12,13 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const CACHE_TTL_DAYS = 90;
 
 function normalizeIngredient(name: string) {
-  return String(name || "").normalize("NFKC").toLowerCase().trim().replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").slice(0, 120);
+  return String(name || "").normalize("NFKC").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").slice(0, 120);
 }
 
 async function readIngredientCache(key: string) {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
   try {
-    const url = SUPABASE_URL.replace(/\\/$/, "") + "/rest/v1/ingredient_knowledge?normalized_name=eq." + encodeURIComponent(key) + "&select=knowledge,sources,updated_at,expires_at&limit=1";
+    const url = SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/ingredient_knowledge?normalized_name=eq." + encodeURIComponent(key) + "&select=knowledge,sources,updated_at,expires_at&limit=1";
     const response = await fetch(url, { headers: { apikey: SERVICE_ROLE_KEY, Authorization: "Bearer " + SERVICE_ROLE_KEY } });
     if (!response.ok) return null;
     const rows = await response.json();
@@ -33,7 +33,7 @@ async function writeIngredientCache(key: string, name: string, knowledge: any) {
   try {
     const now = new Date();
     const expires = new Date(now.getTime() + CACHE_TTL_DAYS * 86400000);
-    await fetch(SUPABASE_URL.replace(/\\/$/, "") + "/rest/v1/ingredient_knowledge?on_conflict=normalized_name", {
+    await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/ingredient_knowledge?on_conflict=normalized_name", {
       method: "POST",
       headers: { apikey: SERVICE_ROLE_KEY, Authorization: "Bearer " + SERVICE_ROLE_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ normalized_name: key, display_name: name, knowledge, sources: knowledge.sources || [], updated_at: now.toISOString(), expires_at: expires.toISOString() })
@@ -60,7 +60,7 @@ const responseSchema = {
 
 
 async function researchIngredient(name: string) {
-  const clean = String(name || "").trim().replace(/\\s+/g, " ").slice(0, 100);
+  const clean = String(name || "").trim().replace(/\s+/g, " ").slice(0, 100);
   const key = normalizeIngredient(clean);
   if (!key || key.length < 2) return null;
   const cached = await readIngredientCache(key);
