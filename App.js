@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
 import {
   View, Text as NativeText, StyleSheet, Pressable, ScrollView, Image,
   Platform, StatusBar, Alert, Linking
@@ -24,6 +25,7 @@ const ORANGE = '#FF7518';
 const MUTED = '#96949a';
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://zgdltiejwlgbdajgscon.supabase.co';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_7jJKGM01d1i0_rBDi_BtrQ_cnMxIuQP';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
 const ANDROID_DOWNLOAD_URL = 'https://github.com/Azzurone/FOODiT/releases/latest/download/FOODDiT.apk';
 const tabs = [
   { key: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
@@ -526,7 +528,15 @@ function AppContent() {
     setIsAnalysing(true);
     try {
       const endpoint = SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/analyze-label';
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }, body: JSON.stringify({ imageBase64, mimeType: imageMimeType }) });
+      let { data: authData, error: authError } = await supabase.auth.getSession();
+      let accessToken = authData?.session?.access_token;
+      if (!accessToken) {
+        const signedIn = await supabase.auth.signInAnonymously();
+        if (signedIn.error) throw new Error('Anonymous sign-in is not enabled for this FOODDiT backend. Ask the project administrator to enable it in Supabase Auth.');
+        accessToken = signedIn.data?.session?.access_token;
+      }
+      if (!accessToken) throw new Error('Could not establish a secure session with FOODDiT.');
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken }, body: JSON.stringify({ imageBase64, mimeType: imageMimeType }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'The analysis service returned an error.');
       setAnalysisResult(payload.result);
