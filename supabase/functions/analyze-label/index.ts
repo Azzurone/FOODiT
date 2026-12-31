@@ -43,26 +43,37 @@ Extract product name, ingredients, nutrition values and their stated basis (per 
 Do not infer missing ingredients, values, dates, product composition, shelf life or safety. If text is unreadable, put it in unclearOrMissing and lower extractionConfidence. Keep units exactly as printed. Do not convert values. Ingredient purposes may use general food-science knowledge, but distinguish established functions from uncertain interpretation in evidenceNote. Do not diagnose or make medical claims. Never declare food safe to eat from a photograph. If the image is not a food label, say so in summary and set confidence to low. Do not invent sources or claim external verification. safetyNote must state that the physical package and official instructions take priority.`;
 
     const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{
-          role: "user",
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType, data: imageBase64 } }
-          ]
-        }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-          maxOutputTokens: 8192
-        }
-      })
+    const requestBody = JSON.stringify({
+      contents: [{
+        role: "user",
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType, data: imageBase64 } }
+        ]
+      }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.1,
+        maxOutputTokens: 8192
+      }
     });
 
-    const payload = await upstream.json();
+    // Gemini can return transient 503 overload responses. Retry twice with
+    // short backoff before returning a useful error to the app.
+    let upstream: Response | undefined;
+    let payload: any;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: requestBody
+      });
+      payload = await upstream.json();
+      if (upstream.status !== 503 || attempt === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
+    }
+
+    if (!upstream) throw new Error("Gemini request was not started.");
     if (!upstream.ok) {
       console.error("Gemini request failed:", payload?.error?.message ?? upstream.status);
       const status = upstream.status === 429 ? 429 : upstream.status === 503 ? 503 : 502;
