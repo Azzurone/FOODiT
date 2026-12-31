@@ -524,7 +524,6 @@ function ExploreScreen({ onFeature }) {
     </View>
   </ScrollView>;
 }
-}
 function PantryScreen({ onScan, savedProducts, onRemove, onOpen }) {
   return <ScrollView contentContainerStyle={styles.content}>
     <Eyebrow dot>SMART PANTRY · ON THIS DEVICE</Eyebrow>
