@@ -56,19 +56,19 @@ function AnimatedPressable({ children, style, onPress, onPressIn, onPressOut, ..
   const animateTo = (value) => Animated.spring(scale, { toValue: value, useNativeDriver: true, speed: 32, bounciness: 4 }).start();
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <AnimatedPressable {...props} onPress={onPress} onPressIn={(event) => { animateTo(0.965); onPressIn?.(event); }} onPressOut={(event) => { animateTo(1); onPressOut?.(event); }} style={style}>
+      <Pressable {...props} onPress={onPress} onPressIn={(event) => { animateTo(0.965); onPressIn?.(event); }} onPressOut={(event) => { animateTo(1); onPressOut?.(event); }} style={style}>
         {children}
-      </AnimatedPressable>
+      </Pressable>
     </Animated.View>
   );
 }
 
 function PrimaryButton({ title, icon, onPress }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
+    <AnimatedPressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
       <Ionicons name={icon} size={17} color="#190e09" />
       <Text style={styles.primaryButtonText}>{title}</Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -86,11 +86,11 @@ function HomeScreen({ onScan, onInsight }) {
         <Text style={styles.homeHeadline}>Know what’s{ '\n' }<Text style={styles.orange}>inside.</Text></Text>
         <Text style={styles.homeSubline}>Every ingredient has a story. Know yours.</Text>
       </View>
-      <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.homeScanCard, pressed && styles.pressed]}>
+      <AnimatedPressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.homeScanCard, pressed && styles.pressed]}>
         <View style={styles.homeScanTop}><Text style={styles.homeScanEyebrow}>START WITH THE LABEL</Text><View style={styles.homeScanIcon}><Ionicons name="scan-outline" size={27} color="#fff" /></View></View>
         <Text style={styles.homeScanTitle}>Look closer.{ '\n' }Know better.</Text>
         <View style={styles.homeScanBottom}><Text style={styles.homeScanAction}>Scan a food label</Text><View style={styles.homeScanArrow}><Ionicons name="arrow-up-right" size={20} color="#fff" /></View></View>
-      </Pressable>
+      </AnimatedPressable>
       {Platform.OS === 'web' && (
         <View style={{ marginTop: 18, padding: 18, borderRadius: 22, backgroundColor: '#171619', borderWidth: 1, borderColor: '#302d32' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
@@ -99,23 +99,23 @@ function HomeScreen({ onScan, onInsight }) {
           </View>
           <Text style={{ color: '#fff', fontSize: 19, fontWeight: '800', marginBottom: 5 }}>Get FOODDiT for Android.</Text>
           <Text style={{ color: '#aaa6ad', fontSize: 12, lineHeight: 18, marginBottom: 15 }}>Install the app for native camera access and device features.</Text>
-          <Pressable onPress={() => Linking.openURL(ANDROID_DOWNLOAD_URL)} accessibilityRole="link" style={({ pressed }) => [{ minHeight: 48, borderRadius: 14, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.82 : 1 }]}>
+          <AnimatedPressable onPress={() => Linking.openURL(ANDROID_DOWNLOAD_URL)} accessibilityRole="link" style={({ pressed }) => [{ minHeight: 48, borderRadius: 14, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.82 : 1 }]}>
             <Ionicons name="download-outline" size={18} color="#190e09" />
             <Text style={{ color: '#190e09', fontSize: 13, fontWeight: '900', marginLeft: 8 }}>Download Android APK</Text>
-          </Pressable>
+          </AnimatedPressable>
         </View>
       )}
       <View style={styles.homeSectionHead}><View><Text style={styles.homeSectionKicker}>WHAT YOU CAN DISCOVER</Text><Text style={styles.homeSectionTitle}>The full picture.</Text></View><Ionicons name="sparkles-outline" size={21} color={ORANGE} /></View>
       <View style={styles.homeFeatureGrid}>
         {insights.map((item) => (
-          <Pressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.homeFeatureCard, pressed && styles.pressed]}>
+          <AnimatedPressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.homeFeatureCard, pressed && styles.pressed]}>
             <View style={styles.homeFeatureCardTop}>
               <View style={styles.homeFeatureIcon}><MaterialCommunityIcons name={item.icon} size={21} color={ORANGE} /></View>
               <Ionicons name="arrow-up-right" size={17} color="#77747c" />
             </View>
             <Text style={styles.homeFeatureTitle}>{item.title}</Text>
             <Text style={styles.homeFeatureDetail}>{item.detail}</Text>
-          </Pressable>
+          </AnimatedPressable>
         ))}
       </View>
       <View style={styles.homeTrust}><Ionicons name="shield-checkmark-outline" size={19} color={ORANGE} /><View style={{ flex: 1 }}><Text style={styles.homeTrustTitle}>Clarity over guesswork.</Text><Text style={styles.homeTrustText}>Unreadable details stay unknown. Marketing claims are not treated as facts.</Text></View></View>
@@ -127,7 +127,7 @@ function HomeScreen({ onScan, onInsight }) {
 function InsightScreen({ item, onBack, onScan }) {
   const details = { [item.title]: item.body || 'FOODDiT will show what can be read from the supplied label and clearly mark anything that cannot be confirmed.' };
   return <ScrollView contentContainerStyle={styles.content}>
-    <Pressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE} /><Text style={styles.backText}>Back</Text></Pressable>
+    <AnimatedPressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE} /><Text style={styles.backText}>Back</Text></AnimatedPressable>
     <View style={styles.detailIcon}><MaterialCommunityIcons name={item.icon} size={26} color={ORANGE} /></View>
     <Eyebrow>FOODDiT INSIGHT</Eyebrow>
     <Text style={styles.heroTitle}>{item.title}</Text>
@@ -192,9 +192,9 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
     return (
       <View style={styles.referenceScreen}>
         <View style={styles.referenceTop}>
-          <Pressable onPress={() => setStage('scan')} style={styles.referenceRound}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+          <AnimatedPressable onPress={() => setStage('scan')} style={styles.referenceRound}><Ionicons name="chevron-back" size={22} color="#fff" /></AnimatedPressable>
           <Text style={styles.referenceHeader}>Food Analysis</Text>
-          <Pressable onPress={onRemove} style={styles.referenceRound}><Ionicons name="settings-outline" size={19} color="#fff" /></Pressable>
+          <AnimatedPressable onPress={onRemove} style={styles.referenceRound}><Ionicons name="settings-outline" size={19} color="#fff" /></AnimatedPressable>
         </View>
         <View style={styles.analysisImageWrap}>
           <Image source={{ uri: image }} style={styles.analysisHeroImage} resizeMode="contain" />
@@ -202,21 +202,21 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <View style={[styles.floatTag, { top: '48%', right: '7%' }]}><Text style={styles.floatTagText}>LABEL CHECK</Text></View>
           <View style={[styles.floatTag, { bottom: '18%', left: '12%' }]}><Text style={styles.floatTagText}>NUTRITION</Text></View>
         </View>
-        <Pressable onPress={() => setStage('results')} style={styles.analysisBottomCard}>
+        <AnimatedPressable onPress={() => setStage('results')} style={styles.analysisBottomCard}>
           <Image source={{ uri: image }} style={styles.analysisThumb} />
           <View style={{ flex: 1 }}>
             <Text style={styles.analysisBottomTitle}>{analysisResult?.productName || 'Food label'}</Text>
             <Text style={styles.analysisBottomMeta}>Analysis ready · View extracted details</Text>
           </View>
           <View style={styles.analysisArrow}><Ionicons name="arrow-forward" size={21} color="#111" /></View>
-        </Pressable>
+        </AnimatedPressable>
       </View>
     );
   }
 
   if (stage === 'manual') {
     return <ScrollView style={{ flex: 1, backgroundColor: '#09090a' }} contentContainerStyle={{ padding: 22, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Pressable onPress={() => setStage('scan')} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Back to scanner</Text></Pressable>
+      <AnimatedPressable onPress={() => setStage('scan')} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Back to scanner</Text></AnimatedPressable>
       <Eyebrow dot>FOODDiT CORE · TEXT ANALYSIS</Eyebrow>
       <Text style={styles.heroTitle}>Read the{'\n'}<Text style={styles.orange}>label text.</Text></Text>
       <Text style={styles.detailBody}>Paste or type the text printed on the package. FOODDiT Core analyses the label locally, then checks unrecognised ingredient names against an online chemistry reference when available.</Text>
@@ -265,7 +265,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
       macroItems.every(item => String(item.basis || '').toLowerCase() === String(macroItems[0].basis || '').toLowerCase());
     const macroTotal = macroCanCompare ? macroNumbers.reduce((sum,n)=>sum+n,0) : 0;
     const sections = [
-      { title: 'Ingredient intelligence', icon: 'flask-outline', count: ingredients.length, empty: 'No ingredients section was identified. This is missing information, not proof that the product has no ingredients.', content: ingredients.map((x, i) => <View key={i} style={styles.intelRow}><View style={styles.intelBullet}/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.name || 'Unclear ingredient'}</Text><Text style={styles.intelBody}>{x.purpose || 'FOODDiT has not identified a verified function for this ingredient yet.'}</Text>{x.evidenceNote ? <Text style={styles.intelMeta}>{x.evidenceNote}</Text> : null}{x.category || x.commonNames || x.sourceRole || x.origin || x.processingMethod || x.regulatoryContext || x.knownConsiderations ? <View style={{marginTop:8,padding:10,borderRadius:11,backgroundColor:'#211f22',borderWidth:1,borderColor:'#39353b'}}><Text style={[styles.intelTitle,{color:ORANGE}]}>INGREDIENT PROFILE</Text>{x.category ? <Text style={styles.intelBody}>Category: {x.category}</Text> : null}{x.commonNames ? <Text style={styles.intelBody}>Also known as: {Array.isArray(x.commonNames) ? x.commonNames.join(', ') : x.commonNames}</Text> : null}{x.sourceRole ? <Text style={styles.intelBody}>Why it may be used: {x.sourceRole}</Text> : null}{x.origin ? <Text style={styles.intelBody}>Origin/source: {x.origin}</Text> : null}{x.processingMethod ? <Text style={styles.intelBody}>Processing: {x.processingMethod}</Text> : null}{x.regulatoryContext ? <Text style={styles.intelBody}>Regulatory context: {x.regulatoryContext}</Text> : null}{x.knownConsiderations ? <Text style={styles.intelBody}>Considerations: {x.knownConsiderations}</Text> : null}{x.detailConfidence ? <Text style={styles.intelMeta}>Detail confidence: {x.detailConfidence}</Text> : null}</View> : null}{x.onlineResearch ? <View style={{marginTop:10,padding:11,borderRadius:12,backgroundColor:'#242226',borderWidth:1,borderColor:'#45404a'}}><Text style={[styles.intelTitle,{color:ORANGE}]}>ONLINE INGREDIENT LOOKUP · {x.onlineResearch.sourceName || 'PubChem'}</Text>{x.onlineResearch.status === 'matched' ? <><Text style={styles.intelBody}>Chemical identity: {x.onlineResearch.molecularFormula || 'Not listed'}{x.onlineResearch.molecularWeight ? ' · Molecular weight ' + x.onlineResearch.molecularWeight : ''}</Text>{x.onlineResearch.iupacName ? <Text style={styles.intelMeta}>IUPAC: {x.onlineResearch.iupacName}</Text> : null}{x.onlineResearch.description ? <Text style={styles.intelBody}>{x.onlineResearch.description}</Text> : null}<Text style={styles.intelMeta}>{x.onlineResearch.limitation}</Text></> : <Text style={styles.intelBody}>{x.onlineResearch.note || 'No online match available.'}</Text>}<Pressable onPress={() => x.onlineResearch.sourceUrl && Linking.openURL(x.onlineResearch.sourceUrl)} style={{marginTop:8,flexDirection:'row',alignItems:'center',gap:5}}><Text style={{color:ORANGE,fontSize:10,fontWeight:'800'}}>OPEN SOURCE RECORD</Text><Ionicons name="open-outline" size={13} color={ORANGE}/></Pressable></View> : null}</View></View>) },
+      { title: 'Ingredient intelligence', icon: 'flask-outline', count: ingredients.length, empty: 'No ingredients section was identified. This is missing information, not proof that the product has no ingredients.', content: ingredients.map((x, i) => <View key={i} style={styles.intelRow}><View style={styles.intelBullet}/><View style={{flex:1}}><Text style={styles.intelTitle}>{x.name || 'Unclear ingredient'}</Text><Text style={styles.intelBody}>{x.purpose || 'FOODDiT has not identified a verified function for this ingredient yet.'}</Text>{x.evidenceNote ? <Text style={styles.intelMeta}>{x.evidenceNote}</Text> : null}{x.category || x.commonNames || x.sourceRole || x.origin || x.processingMethod || x.regulatoryContext || x.knownConsiderations ? <View style={{marginTop:8,padding:10,borderRadius:11,backgroundColor:'#211f22',borderWidth:1,borderColor:'#39353b'}}><Text style={[styles.intelTitle,{color:ORANGE}]}>INGREDIENT PROFILE</Text>{x.category ? <Text style={styles.intelBody}>Category: {x.category}</Text> : null}{x.commonNames ? <Text style={styles.intelBody}>Also known as: {Array.isArray(x.commonNames) ? x.commonNames.join(', ') : x.commonNames}</Text> : null}{x.sourceRole ? <Text style={styles.intelBody}>Why it may be used: {x.sourceRole}</Text> : null}{x.origin ? <Text style={styles.intelBody}>Origin/source: {x.origin}</Text> : null}{x.processingMethod ? <Text style={styles.intelBody}>Processing: {x.processingMethod}</Text> : null}{x.regulatoryContext ? <Text style={styles.intelBody}>Regulatory context: {x.regulatoryContext}</Text> : null}{x.knownConsiderations ? <Text style={styles.intelBody}>Considerations: {x.knownConsiderations}</Text> : null}{x.detailConfidence ? <Text style={styles.intelMeta}>Detail confidence: {x.detailConfidence}</Text> : null}</View> : null}{x.onlineResearch ? <View style={{marginTop:10,padding:11,borderRadius:12,backgroundColor:'#242226',borderWidth:1,borderColor:'#45404a'}}><Text style={[styles.intelTitle,{color:ORANGE}]}>ONLINE INGREDIENT LOOKUP · {x.onlineResearch.sourceName || 'PubChem'}</Text>{x.onlineResearch.status === 'matched' ? <><Text style={styles.intelBody}>Chemical identity: {x.onlineResearch.molecularFormula || 'Not listed'}{x.onlineResearch.molecularWeight ? ' · Molecular weight ' + x.onlineResearch.molecularWeight : ''}</Text>{x.onlineResearch.iupacName ? <Text style={styles.intelMeta}>IUPAC: {x.onlineResearch.iupacName}</Text> : null}{x.onlineResearch.description ? <Text style={styles.intelBody}>{x.onlineResearch.description}</Text> : null}<Text style={styles.intelMeta}>{x.onlineResearch.limitation}</Text></> : <Text style={styles.intelBody}>{x.onlineResearch.note || 'No online match available.'}</Text>}<AnimatedPressable onPress={() => x.onlineResearch.sourceUrl && Linking.openURL(x.onlineResearch.sourceUrl)} style={{marginTop:8,flexDirection:'row',alignItems:'center',gap:5}}><Text style={{color:ORANGE,fontSize:10,fontWeight:'800'}}>OPEN SOURCE RECORD</Text><Ionicons name="open-outline" size={13} color={ORANGE}/></AnimatedPressable></View> : null}</View></View>) },
       { title: 'Allergen check', icon: 'shield-checkmark-outline', count: allergens.length, empty: 'No allergen match found in the supplied text. This is not proof of absence; OCR and incomplete labels can miss warnings.', content: allergens.map((x,i)=><View key={i} style={styles.intelTag}><Ionicons name="alert-circle-outline" size={15} color={ORANGE}/><Text style={styles.intelTagText}>{x}</Text></View>) },
       { title: 'Precautionary statements', icon: 'alert-circle-outline', count: warnings.length, empty: 'No precautionary statement was identified in the extracted text.', content: warnings.map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>) },
       { title: 'Storage & dates', icon: 'calendar-outline', count: (analysisResult.dateInformation || []).length, empty: 'No date information identified.', content: <><Text style={styles.intelBody}>{analysisResult.storageInstructions || 'No clear storage instruction extracted.'}</Text>{(analysisResult.dateInformation || []).map((x,i)=><Text key={i} style={styles.intelBody}>• {x}</Text>)}</> },
@@ -275,7 +275,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
       <ScrollView style={styles.resultsScreen} contentContainerStyle={styles.resultsContent} showsVerticalScrollIndicator={false}>
         <View style={styles.resultsPhotoWrap}>
           {image ? <Image source={{ uri: image }} style={styles.resultsPhoto} resizeMode="cover" /> : <View style={[styles.resultsPhoto, { alignItems:'center', justifyContent:'center' }]}><Ionicons name="document-text-outline" size={54} color={ORANGE}/><Text style={{color:'#aaa',marginTop:10,fontSize:11}}>Offline text analysis</Text></View>}
-          <Pressable onPress={() => setStage(image ? 'analysis' : 'manual')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+          <AnimatedPressable onPress={() => setStage(image ? 'analysis' : 'manual')} style={styles.resultsBack}><Ionicons name="chevron-back" size={22} color="#fff" /></AnimatedPressable>
         </View>
         <View style={styles.resultsSheet}>
           <View style={styles.resultChips}><Text style={styles.resultChip}>LABEL REPORT</Text><Text style={styles.resultChip}>{analysisResult.extractionConfidence ? String(analysisResult.extractionConfidence).toUpperCase()+' CONFIDENCE' : 'EXTRACTION'}</Text></View>
@@ -336,8 +336,8 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <View style={styles.intelCard}><Text style={styles.intelCardTitle}>How to read this report</Text><Text style={styles.intelBody}>The report describes information extracted from the supplied label. A positive observation is not an endorsement, and a consideration is not automatically evidence of harm. OCR, serving-size alignment and parser interpretation can be wrong. Check the original package, especially allergen and date statements.</Text><Text style={styles.intelBody}>FOODDiT Core offline analysis is a deterministic text parser, not a trained AI model or external evidence service. It does not certify regulatory compliance or determine whether a product is suitable for an individual.</Text></View>
           <Text style={styles.reportSafety}>{analysisResult.safetyNote || 'Verify extracted details against the original packaging before relying on this report.'}</Text>
           <TextInput value={pantryName} onChangeText={setPantryName} placeholder="Name this pantry item (optional)" placeholderTextColor="#77747c" style={{marginTop:18,marginBottom:10,padding:14,borderRadius:12,borderWidth:1,borderColor:'#39353b',backgroundColor:'#211f22',color:'#fff',fontSize:12}} />
-           <Pressable onPress={() => onSave(pantryName.trim())} style={styles.addMealButton}><Text style={styles.addMealText}>Save to Pantry</Text><Ionicons name="bookmark-outline" size={20} color="#fff" /></Pressable>
-          <Pressable onPress={() => { setStage('scan'); onRemove(); }} style={[styles.addMealButton,{marginTop:10,backgroundColor:'#29292d'}]}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></Pressable>
+           <AnimatedPressable onPress={() => onSave(pantryName.trim())} style={styles.addMealButton}><Text style={styles.addMealText}>Save to Pantry</Text><Ionicons name="bookmark-outline" size={20} color="#fff" /></AnimatedPressable>
+          <AnimatedPressable onPress={() => { setStage('scan'); onRemove(); }} style={[styles.addMealButton,{marginTop:10,backgroundColor:'#29292d'}]}><Text style={styles.addMealText}>Scan another label</Text><Ionicons name="add" size={22} color="#fff" /></AnimatedPressable>
         </View>
       </ScrollView>
     );
@@ -352,14 +352,14 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <Ionicons name="camera-outline" size={42} color={ORANGE} />
           <Text style={styles.cameraPermissionTitle}>Camera access required</Text>
           <Text style={styles.cameraPermissionText}>Allow camera access to scan a food package.</Text>
-          <Pressable onPress={enableCamera} disabled={permissionBusy} style={styles.permissionButton}><Text style={styles.permissionButtonText}>{permissionBusy ? 'Requesting access…' : 'Enable camera'}</Text></Pressable>
+          <AnimatedPressable onPress={enableCamera} disabled={permissionBusy} style={styles.permissionButton}><Text style={styles.permissionButtonText}>{permissionBusy ? 'Requesting access…' : 'Enable camera'}</Text></AnimatedPressable>
         </View>
       )}
       <View style={styles.cameraShadeTop} />
       <View style={styles.cameraTopBar}>
-        <Pressable onPress={() => setStage('scan')} style={styles.referenceRound}><Ionicons name="chevron-back" size={22} color="#fff" /></Pressable>
+        <AnimatedPressable onPress={() => setStage('scan')} style={styles.referenceRound}><Ionicons name="chevron-back" size={22} color="#fff" /></AnimatedPressable>
         <Text style={styles.referenceHeader}>Food Analysis</Text>
-        <Pressable onPress={onChoose} style={styles.referenceRound}><Ionicons name="images-outline" size={19} color="#fff" /></Pressable>
+        <AnimatedPressable onPress={onChoose} style={styles.referenceRound}><Ionicons name="images-outline" size={19} color="#fff" /></AnimatedPressable>
       </View>
       <View pointerEvents="box-none" style={styles.cameraCenter}>
         <View style={styles.scanningPill}><View style={styles.scanningDot} /><Text style={styles.scanningText}>READY TO SCAN</Text></View>
@@ -369,14 +369,14 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <View style={styles.scanLine} />
         </View>
         <Text style={styles.scanInstruction}>Fit the ingredients or nutrition label inside the frame</Text>
-        <Pressable onPress={() => setStage('manual')} style={{ marginTop: 15, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(20,20,22,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>ENTER LABEL TEXT INSTEAD</Text></Pressable>
+        <AnimatedPressable onPress={() => setStage('manual')} style={{ marginTop: 15, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(20,20,22,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>ENTER LABEL TEXT INSTEAD</Text></AnimatedPressable>
       </View>
       <View style={styles.cameraBottom}>
-        <Pressable onPress={onChoose} style={styles.cameraSideControl}><Ionicons name="images-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Gallery</Text></Pressable>
-        <Pressable onPress={capturePhoto} style={styles.captureOuter}><View style={styles.captureInner}><Ionicons name="camera" size={28} color="#111" /></View></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={flashEnabled ? 'Turn flash off' : 'Turn flash on'} onPress={toggleFlash} style={styles.cameraSideControl}><Ionicons name={flashEnabled ? 'flash' : 'flash-outline'} size={23} color={flashEnabled ? ORANGE : '#fff'} /><Text style={styles.cameraControlLabel}>{flashEnabled ? 'Flash on' : 'Flash'}</Text></Pressable>
+        <AnimatedPressable onPress={onChoose} style={styles.cameraSideControl}><Ionicons name="images-outline" size={23} color="#fff" /><Text style={styles.cameraControlLabel}>Gallery</Text></AnimatedPressable>
+        <AnimatedPressable onPress={capturePhoto} style={styles.captureOuter}><View style={styles.captureInner}><Ionicons name="camera" size={28} color="#111" /></View></AnimatedPressable>
+        <AnimatedPressable accessibilityRole="button" accessibilityLabel={flashEnabled ? 'Turn flash off' : 'Turn flash on'} onPress={toggleFlash} style={styles.cameraSideControl}><Ionicons name={flashEnabled ? 'flash' : 'flash-outline'} size={23} color={flashEnabled ? ORANGE : '#fff'} /><Text style={styles.cameraControlLabel}>{flashEnabled ? 'Flash on' : 'Flash'}</Text></AnimatedPressable>
       </View>
-      {image ? <Pressable onPress={onAnalyse} style={styles.quickAnalyse}><Text style={styles.quickAnalyseText}>{isAnalysing ? 'ANALYSING…' : 'ANALYSE CAPTURED LABEL'}</Text><Ionicons name="arrow-forward" size={17} color="#17100b" /></Pressable> : null}
+      {image ? <AnimatedPressable onPress={onAnalyse} style={styles.quickAnalyse}><Text style={styles.quickAnalyseText}>{isAnalysing ? 'ANALYSING…' : 'ANALYSE CAPTURED LABEL'}</Text><Ionicons name="arrow-forward" size={17} color="#17100b" /></AnimatedPressable> : null}
       {cameraError ? <Text style={styles.cameraError}>{cameraError}</Text> : null}
       {flashMessage ? <Text style={styles.cameraError}>{flashMessage}</Text> : null}
       {analysisMessage ? <Text style={styles.cameraError}>{analysisMessage}</Text> : null}
@@ -423,7 +423,7 @@ function FeatureToolScreen({ item, savedProducts, onBack, onScan }) {
   const isCompare = item.title === 'Product Compare' || item.title === 'Label Change Detection';
   const isClaim = item.title === 'Claim Check';
   return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-    <Pressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Explore</Text></Pressable>
+    <AnimatedPressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Explore</Text></AnimatedPressable>
     <Eyebrow dot>FOODDiT TOOL</Eyebrow>
     <Text style={styles.heroTitle}>{item.title}</Text>
     <Text style={styles.detailBody}>{isCompare ? 'Compare reports you have saved on this device. Missing label values are shown as unavailable, never treated as zero.' : isClaim ? 'Screen a marketing claim against extracted package information. This is an evidence check, not regulatory certification.' : item.body}</Text>
@@ -434,9 +434,9 @@ function FeatureToolScreen({ item, savedProducts, onBack, onScan }) {
     </View> : null}
     {isCompare && savedProducts.length >= 2 ? <View style={styles.pantryCard}>
       <Text style={styles.reportHeading}>FIRST PRODUCT</Text>
-      {savedProducts.map(p => <Pressable key={'a'+p.id} onPress={() => setFirstId(p.id)} style={[styles.compareChoice, firstId === p.id && styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={firstId === p.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={ORANGE}/></Pressable>)}
+      {savedProducts.map(p => <AnimatedPressable key={'a'+p.id} onPress={() => setFirstId(p.id)} style={[styles.compareChoice, firstId === p.id && styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={firstId === p.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
       <Text style={styles.reportHeading}>SECOND PRODUCT</Text>
-      {savedProducts.map(p => <Pressable key={'b'+p.id} onPress={() => setSecondId(p.id)} style={[styles.compareChoice, secondId === p.id && styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={secondId === p.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={ORANGE}/></Pressable>)}
+      {savedProducts.map(p => <AnimatedPressable key={'b'+p.id} onPress={() => setSecondId(p.id)} style={[styles.compareChoice, secondId === p.id && styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={secondId === p.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
       {first && second && first.id !== second.id ? <View>
         <Text style={styles.reportHeading}>LABEL COMPARISON</Text>
         {['Energy','Calories','Protein','Carbohydrate','Total sugars','Added sugars','Total fat','Saturated fat','Fibre','Sodium','Salt'].map(n => {
@@ -451,7 +451,7 @@ function FeatureToolScreen({ item, savedProducts, onBack, onScan }) {
     </View> : null}
     {isClaim && <View style={styles.pantryCard}>
       <Text style={styles.reportHeading}>SELECT A CLAIM</Text>
-      {claims.map(c => <Pressable key={c} onPress={() => setClaim(c)} style={[styles.compareChoice,claim===c&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{c}</Text><Ionicons name={claim===c?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></Pressable>)}
+      {claims.map(c => <AnimatedPressable key={c} onPress={() => setClaim(c)} style={[styles.compareChoice,claim===c&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{c}</Text><Ionicons name={claim===c?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
       <Text style={styles.reportHeading}>CHECK AGAINST SAVED LABEL</Text>
       {savedProducts.length ? savedProducts.map(p => <View key={p.id} style={{marginTop:12}}><Text style={styles.discoveryTitle}>{p.productName}</Text><Text style={styles.nearbyMapText}>{checkClaim(p,claim)}</Text></View>) : <Text style={styles.nearbyMapText}>Save a label report first. No product data is available yet.</Text>}
       <Text style={styles.reportSafety}>This is a preliminary label-evidence screen. It does not establish legal compliance. Claims must be checked against current FSSAI rules and the complete package.</Text>
@@ -466,12 +466,12 @@ function ExploreScreen({ onFeature }) {
     <Text style={styles.heroTitle}>Look beyond{ '\n' }<Text style={styles.orange}>the label.</Text></Text>
     <Text style={styles.detailBody}>Tools to compare products, investigate claims and understand the details behind the packaging.</Text>
     <View style={styles.discoveryGrid}>
-      {discoveryFeatures.map((item) => <Pressable key={item.title} onPress={() => onFeature(item)} style={({pressed}) => [styles.discoveryCard, pressed && styles.pressed]}>
+      {discoveryFeatures.map((item) => <AnimatedPressable key={item.title} onPress={() => onFeature(item)} style={({pressed}) => [styles.discoveryCard, pressed && styles.pressed]}>
         <View style={styles.discoveryIcon}><MaterialCommunityIcons name={item.icon} size={22} color={ORANGE} /></View>
         <Text style={styles.discoveryTitle}>{item.title}</Text>
         <Text style={styles.discoveryDetail}>{item.detail}</Text>
         <View style={styles.discoveryMore}><Text style={styles.discoveryMoreText}>Explore feature</Text><Ionicons name="arrow-up-right" size={15} color={ORANGE} /></View>
-      </Pressable>)}
+      </AnimatedPressable>)}
     </View>
   </ScrollView>;
 }
@@ -507,12 +507,12 @@ function PantryScreen({ onScan, savedProducts, onRemove, onOpen }) {
       <Text style={styles.nearbyMapText}>Analyse a food label, then save its report here.</Text>
       <PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan}/>
     </View> : savedProducts.map((item) => <View key={item.id} style={styles.pantrySavedCard}>
-      <Pressable onPress={() => onOpen(item)} style={{flex:1}}>
+      <AnimatedPressable onPress={() => onOpen(item)} style={{flex:1}}>
         <Text style={styles.discoveryTitle}>{item.productName || 'Unnamed product'}</Text>
         <Text style={styles.nearbyMapText}>Saved {new Date(item.savedAt).toLocaleDateString()} · {item.analysis?.ingredients?.length || 0} ingredients extracted</Text>
         <Text style={styles.pantryOpen}>OPEN LABEL REPORT  →</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={'Remove '+(item.productName || 'product')} onPress={() => onRemove(item.id)} style={styles.pantryRemove}><Ionicons name="trash-outline" size={18} color="#ff9b78"/></Pressable>
+      </AnimatedPressable>
+      <AnimatedPressable accessibilityRole="button" accessibilityLabel={'Remove '+(item.productName || 'product')} onPress={() => onRemove(item.id)} style={styles.pantryRemove}><Ionicons name="trash-outline" size={18} color="#ff9b78"/></AnimatedPressable>
     </View>)}
     <Text style={styles.nearbyDisclaimer}>Saved reports remain on this device. They are not cloud-synced. Package dates and extracted text do not establish whether food is safe to eat.</Text>
   </ScrollView>;
@@ -521,7 +521,7 @@ function PantryScreen({ onScan, savedProducts, onRemove, onOpen }) {
 function SavedReportScreen({ item, onBack }) {
   const a = item.analysis || {};
   return <ScrollView contentContainerStyle={styles.content}>
-    <Pressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Pantry</Text></Pressable>
+    <AnimatedPressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Pantry</Text></AnimatedPressable>
     <Eyebrow dot>SAVED LABEL REPORT</Eyebrow>
     <Text style={styles.heroTitle}>{item.productName || 'Food label'}</Text>
     <Text style={styles.detailBody}>{a.summary || 'No summary was saved.'}</Text>
@@ -742,8 +742,8 @@ function AppContent() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="light-content" backgroundColor="#09090a" />
       <View style={styles.header}>
-        <Pressable onPress={() => setActiveTab('Home')} accessibilityRole="button" accessibilityLabel="FOODDiT home"><Brand /></Pressable>
-        <Pressable onPress={() => setActiveTab('Profile')} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Profile"><Ionicons name="person-outline" size={18} color="#c9c7c5" /></Pressable>
+        <AnimatedPressable onPress={() => setActiveTab('Home')} accessibilityRole="button" accessibilityLabel="FOODDiT home"><Brand /></AnimatedPressable>
+        <AnimatedPressable onPress={() => setActiveTab('Profile')} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Profile"><Ionicons name="person-outline" size={18} color="#c9c7c5" /></AnimatedPressable>
       </View>
       <View style={styles.screen}>
         {activeTab === 'Home' && !selectedInsight && <HomeScreen onScan={() => setActiveTab('Scan')} onInsight={setSelectedInsight} />}
@@ -759,10 +759,10 @@ function AppContent() {
         {tabs.map(tab => {
           const active = activeTab === tab.key;
           return (
-            <Pressable key={tab.key} onPress={() => setActiveTab(tab.key)} style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+            <AnimatedPressable key={tab.key} onPress={() => setActiveTab(tab.key)} style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: active }}>
               <Ionicons name={active ? tab.activeIcon : tab.icon} size={21} color={active ? ORANGE : '#77747c'} />
               <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{tab.label}</Text>
-            </Pressable>
+            </AnimatedPressable>
           );
         })}
       </View>
