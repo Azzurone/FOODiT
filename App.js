@@ -657,7 +657,7 @@ function AppContent() {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 18000);
         try {
-          const response = await fetch(SUPABASE_URL.replace(/\\/$/, '') + '/functions/v1/analyze-label', {
+          const response = await fetch(SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/analyze-label', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken },
             body: JSON.stringify({ ingredients: result.ingredients.map(item => item.name) }),
