@@ -524,6 +524,117 @@ function ExploreScreen({ onFeature }) {
     </View>
   </ScrollView>;
 }
+function NearbyScreen({ savedProducts = [] }) {
+  const [loading, setLoading] = useState(false);
+  const [location, setLocation] = useState(null);
+  const [shops, setShops] = useState([]);
+  const [alternatives, setAlternatives] = useState([]);
+  const [message, setMessage] = useState('Find grocery stores and discover alternative products using your current location.');
+  const [error, setError] = useState('');
+
+  async function findNearby() {
+    setLoading(true);
+    setError('');
+    setShops([]);
+    setAlternatives([]);
+    setMessage('Getting your location…');
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.geolocation) {
+      setError('Location search is currently available in the FOODDiT website. Open the website in your browser and allow location access.');
+      setLoading(false);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(async position => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      setLocation({ lat, lon });
+      setMessage('Searching nearby stores and product alternatives…');
+      const tasks = [];
+      tasks.push(fetch('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: 'data=' + encodeURIComponent('[out:json][timeout:20];(node(around:3500,' + lat + ',' + lon + ')["shop"~"supermarket|convenience|grocery"];way(around:3500,' + lat + ',' + lon + ')["shop"~"supermarket|convenience|grocery"];);out center 20;')
+      }).then(response => { if (!response.ok) throw new Error('Nearby store search is temporarily unavailable.'); return response.json(); }));
+      const savedName = savedProducts[0]?.productName;
+      if (savedName) {
+        const terms = encodeURIComponent(savedName);
+        tasks.push(fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + terms + '&search_simple=1&action=process&json=1&page_size=12').then(response => { if (!response.ok) throw new Error('Product catalogue search is temporarily unavailable.'); return response.json(); }));
+      }
+      const results = await Promise.allSettled(tasks);
+      const storeResult = results[0];
+      if (storeResult.status === 'fulfilled') {
+        const items = (storeResult.value.elements || []).map(item => ({
+          id: item.id,
+          name: item.tags?.name || (item.tags?.shop === 'supermarket' ? 'Supermarket' : 'Grocery store'),
+          lat: item.lat ?? item.center?.lat,
+          lon: item.lon ?? item.center?.lon,
+          type: item.tags?.shop || 'shop'
+        })).filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lon));
+        setShops(items);
+      } else {
+        setError(storeResult.reason?.message || 'Could not load nearby stores.');
+      }
+      if (results[1]?.status === 'fulfilled') {
+        const products = (results[1].value.products || []).filter(p => p.product_name && p.code).slice(0, 8).map(p => ({
+          id: p.code,
+          name: p.product_name,
+          brand: p.brands || 'Brand not listed',
+          nutriScore: p.nutriscore_grade || null,
+          nova: p.nova_group || null,
+          url: 'https://world.openfoodfacts.org/product/' + p.code
+        }));
+        setAlternatives(products);
+      } else if (savedName) {
+        setMessage('Nearby stores loaded. Product alternatives could not be retrieved right now.');
+      } else {
+        setMessage('Nearby stores loaded. Save a product in Pantry to search for comparable catalogue entries.');
+      }
+      if (storeResult.status === 'fulfilled' && (storeResult.value.elements || []).length === 0) {
+        setMessage('No mapped grocery stores were found within 3.5 km. Map coverage may be incomplete.');
+      } else if (storeResult.status === 'fulfilled') {
+        setMessage('Search completed. Store listings come from OpenStreetMap; product matches come from Open Food Facts and are not live store inventory.');
+      }
+      setLoading(false);
+    }, geoError => {
+      const reason = geoError.code === 1 ? 'Location permission was denied. Allow location access in your browser settings and retry.' : geoError.code === 2 ? 'Your location could not be determined. Check device location services and retry.' : 'Location request timed out. Retry with location services enabled.';
+      setError(reason);
+      setMessage('');
+      setLoading(false);
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  }
+
+  return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <Eyebrow dot>LOCAL PRODUCT DISCOVERY</Eyebrow>
+    <Text style={styles.heroTitle}>Better choices,{ '\\n' }closer by.</Text>
+    <Text style={styles.detailBody}>Find mapped grocery stores nearby and explore catalogue alternatives to products saved in your Pantry.</Text>
+    <View style={styles.pantryCard}>
+      <View style={styles.nearbyMapIcon}><Ionicons name="location-outline" size={27} color={ORANGE}/></View>
+      <Text style={styles.discoveryTitle}>Search around your location</Text>
+      <Text style={styles.nearbyMapText}>FOODDiT uses your browser's location permission to search within approximately 3.5 km. Your coordinates are used for this search and are not saved to your Pantry.</Text>
+      <PrimaryButton title={loading ? 'Searching…' : 'Find nearby options'} icon="navigate-outline" onPress={findNearby}/>
+      {message ? <Text style={styles.nearbyMapText}>{message}</Text> : null}
+      {error ? <Text style={styles.cameraError}>{error}</Text> : null}
+    </View>
+    {shops.length > 0 ? <View style={styles.pantryCard}>
+      <Text style={styles.reportHeading}>NEARBY GROCERY STORES · {shops.length}</Text>
+      {shops.map(shop => <Pressable key={shop.id} onPress={() => Linking.openURL('https://www.openstreetmap.org/?mlat=' + shop.lat + '&mlon=' + shop.lon + '#map=17/' + shop.lat + '/' + shop.lon)} style={{paddingVertical:11,borderBottomWidth:1,borderBottomColor:'#343137'}}>
+        <Text style={styles.discoveryTitle}>{shop.name}</Text>
+        <Text style={styles.nearbyDisclaimer}>{shop.type} · Open map ↗</Text>
+      </Pressable>)}
+    </View> : null}
+    {alternatives.length > 0 ? <View style={styles.pantryCard}>
+      <Text style={styles.reportHeading}>PRODUCT CATALOGUE MATCHES</Text>
+      <Text style={styles.nearbyDisclaimer}>These are catalogue matches, not confirmed healthier choices or proof of local availability. Compare the full labels before deciding.</Text>
+      {alternatives.map(product => <Pressable key={product.id} onPress={() => Linking.openURL(product.url)} style={{paddingVertical:11,borderBottomWidth:1,borderBottomColor:'#343137'}}>
+        <Text style={styles.discoveryTitle}>{product.name}</Text>
+        <Text style={styles.nearbyMapText}>{product.brand}{product.nutriScore ? ' · Nutri-Score ' + product.nutriScore.toUpperCase() : ''}{product.nova ? ' · NOVA ' + product.nova : ''}</Text>
+        <Text style={styles.nearbyDisclaimer}>View catalogue record ↗</Text>
+      </Pressable>)}
+    </View> : null}
+    {location ? <Text style={styles.nearbyDisclaimer}>Location search completed for this session. Store map data may be incomplete, and catalogue entries do not indicate stock at nearby shops.</Text> : null}
+    {savedProducts.length === 0 ? <Text style={styles.nearbyDisclaimer}>Tip: save a scanned product to Pantry first. FOODDiT can then search the public product catalogue for related entries.</Text> : null}
+  </ScrollView>;
+}
+
 function PantryScreen({ onScan, savedProducts, onRemove, onOpen }) {
   return <ScrollView contentContainerStyle={styles.content}>
     <Eyebrow dot>SMART PANTRY · ON THIS DEVICE</Eyebrow>
