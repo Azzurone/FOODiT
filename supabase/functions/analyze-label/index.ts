@@ -95,6 +95,11 @@ serve(async (req) => {
     const body = await req.json();
     const imageBase64 = body?.imageBase64;
     const mimeType = body?.mimeType;
+    if (!imageBase64 && Array.isArray(body?.ingredients)) {
+      const names = body.ingredients.filter((name: unknown) => typeof name === "string").slice(0, 30).map((name: string) => ({ name: name.slice(0, 100) }));
+      const ingredientResearch = await discoverIngredientResearch(names);
+      return new Response(JSON.stringify({ ingredientResearch }), { status: 200, headers });
+    }
     if (typeof imageBase64 !== "string" || !imageBase64.length) return new Response(JSON.stringify({ error: "No image was received. Please take the label photo again." }), { status: 400, headers });
     if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return new Response(JSON.stringify({ error: "Please upload a JPG, PNG, or WebP image." }), { status: 400, headers });
     if (imageBase64.length > 10_500_000) return new Response(JSON.stringify({ error: "This image is too large. Please choose a smaller or compressed photo." }), { status: 413, headers });
