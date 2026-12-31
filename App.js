@@ -51,11 +51,11 @@ function Eyebrow({ children, dot = false }) {
 }
 
 
-function AnimatedPressable({ children, style, onPress, onPressIn, onPressOut, ...props }) {
+function AnimatedPressable({ children, style, containerStyle, onPress, onPressIn, onPressOut, ...props }) {
   const scale = useRef(new Animated.Value(1)).current;
   const animateTo = (value) => Animated.spring(scale, { toValue: value, useNativeDriver: true, speed: 32, bounciness: 4 }).start();
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
       <Pressable {...props} onPress={onPress} onPressIn={(event) => { animateTo(0.965); onPressIn?.(event); }} onPressOut={(event) => { animateTo(1); onPressOut?.(event); }} style={style}>
         {children}
       </Pressable>
@@ -108,7 +108,7 @@ function HomeScreen({ onScan, onInsight }) {
       <View style={styles.homeSectionHead}><View><Text style={styles.homeSectionKicker}>WHAT YOU CAN DISCOVER</Text><Text style={styles.homeSectionTitle}>The full picture.</Text></View><Ionicons name="sparkles-outline" size={21} color={ORANGE} /></View>
       <View style={styles.homeFeatureGrid}>
         {insights.map((item) => (
-          <AnimatedPressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" style={({ pressed }) => [styles.homeFeatureCard, pressed && styles.pressed]}>
+          <AnimatedPressable key={item.title} onPress={() => onInsight(item)} accessibilityRole="button" containerStyle={{ width: '48.3%' }} style={({ pressed }) => [styles.homeFeatureCard, { width: '100%' }, pressed && styles.pressed]}>
             <View style={styles.homeFeatureCardTop}>
               <View style={styles.homeFeatureIcon}><MaterialCommunityIcons name={item.icon} size={21} color={ORANGE} /></View>
               <Ionicons name="arrow-up-right" size={17} color="#77747c" />
@@ -524,26 +524,6 @@ function ExploreScreen({ onFeature }) {
     </View>
   </ScrollView>;
 }
-function NearbyScreen() {
-  async function openNearbyStores() {
-    const query = encodeURIComponent('grocery stores and supermarkets near me');
-    const url = Platform.OS === 'ios' ? 'maps://?q=' + query : 'https://www.google.com/maps/search/?api=1&query=' + query;
-    try { await Linking.openURL(url); } catch (_) { await Linking.openURL('https://www.google.com/maps/search/?api=1&query=' + query); }
-  }
-  return <ScrollView contentContainerStyle={styles.content}>
-    <Eyebrow dot>LOCATION-AWARE DISCOVERY</Eyebrow>
-    <Text style={styles.heroTitle}>Better finds,{ '\n' }<Text style={styles.orange}>closer by.</Text></Text>
-    <Text style={styles.detailBody}>Find nearby grocery stores and supermarkets, then compare alternatives against the criteria that matter to you.</Text>
-    <View style={styles.nearbyMapCard}>
-      <View style={styles.nearbyMapIcon}><Ionicons name="map-outline" size={34} color={ORANGE} /></View>
-      <Text style={styles.nearbyMapTitle}>Explore your area</Text>
-      <Text style={styles.nearbyMapText}>Open your map app to search for nearby food stores. Your location is handled by the map app when you choose to open it.</Text>
-      <PrimaryButton title="Find nearby stores" icon="navigate-outline" onPress={openNearbyStores} />
-    </View>
-    <Text style={styles.sectionTitle}>Alternative finder</Text>
-    <View style={styles.nearbyNote}><Ionicons name="git-compare-outline" size={20} color={ORANGE}/><View style={{flex:1}}><Text style={styles.discoveryTitle}>Compare before you switch</Text><Text style={styles.nearbyMapText}>FOODDiT will match alternatives using product-label data, your selected preferences and verified retailer listings where available.</Text></View></View>
-    <Text style={styles.nearbyDisclaimer}>A store appearing on a map does not confirm that a particular product is in stock. Product availability requires retailer inventory data.</Text>
-  </ScrollView>;
 }
 function PantryScreen({ onScan, savedProducts, onRemove, onOpen }) {
   return <ScrollView contentContainerStyle={styles.content}>
@@ -799,7 +779,7 @@ function AppContent() {
         {activeTab === 'Home' && selectedInsight && <InsightScreen item={selectedInsight} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
         {activeTab === 'Explore' && !selectedInsight && <ExploreScreen onFeature={setSelectedInsight} />}
         {activeTab === 'Explore' && selectedInsight && <FeatureToolScreen item={selectedInsight} savedProducts={savedProducts} onBack={() => setSelectedInsight(null)} onScan={() => { setSelectedInsight(null); setActiveTab('Scan'); }} />}
-        {activeTab === 'Nearby' && <NearbyScreen />}
+        {activeTab === 'Nearby' && <NearbyScreen savedProducts={savedProducts} />}
         {activeTab === 'Pantry' && (savedReport ? <SavedReportScreen item={savedReport} onBack={() => setSavedReport(null)} /> : <PantryScreen onScan={() => setActiveTab('Scan')} savedProducts={savedProducts} onRemove={removeSavedProduct} onOpen={setSavedReport} />)}
         {activeTab === 'Scan' && <ScanScreen image={image} onChoose={() => chooseImage(false)} onManualText={analyseManualLabel} onPhotoError={(message) => setCameraError(message)} onPhoto={(asset) => { setCameraError(''); setImage(asset.uri); setImageBase64(asset.base64 || null); setImageMimeType(asset.mimeType || 'image/jpeg'); setAnalysisResult(null); setAnalysisMessage(''); setScanStage('scan'); }} onRemove={() => { setImage(null); setImageBase64(null); setAnalysisMessage(''); setAnalysisResult(null); setScanStage('scan'); }} cameraError={cameraError} analysisMessage={analysisMessage} onAnalyse={analyseLabel} isAnalysing={isAnalysing} analysisResult={analysisResult} onSave={saveCurrentProduct} stage={scanStage} setStage={setScanStage} />}
         {activeTab === 'Profile' && <PlaceholderScreen type={activeTab} onScan={() => setActiveTab('Scan')} />}
