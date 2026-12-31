@@ -99,8 +99,14 @@ async function researchIngredient(name: string) {
     }
   } catch (error) { console.warn("Open Food Facts taxonomy lookup unavailable:", error); }
 
-  if (sources.length) knowledge.status = "matched";
-  knowledge.persisted = await writeIngredientCache(key, clean, knowledge);
+  if (sources.length) {
+    knowledge.status = "matched";
+    knowledge.persisted = await writeIngredientCache(key, clean, knowledge);
+  } else {
+    knowledge.status = "unavailable";
+    knowledge.note = "No matching record was returned by the connected reference sources. This is not evidence that the ingredient is unsafe or does not exist.";
+    knowledge.persisted = false;
+  }
   return knowledge;
 }
 
