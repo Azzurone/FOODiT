@@ -84,6 +84,32 @@ async function researchIngredient(name: string) {
     }
   } catch (error) { console.warn("PubChem lookup unavailable:", error); }
 
+  // USDA FoodData Central: composition data for matching reference foods.
+  // Requires the server-side USDA_FDC_API_KEY secret; never expose it to the client.
+  try {
+    const fdcKey = Deno.env.get("USDA_FDC_API_KEY");
+    if (fdcKey) {
+      const url = "https://api.nal.usda.gov/fdc/v1/foods/search?api_key=" + encodeURIComponent(fdcKey) + "&query=" + encodeURIComponent(clean) + "&pageSize=5";
+      const response = await fetch(url, { signal: AbortSignal.timeout(7000), headers: { Accept: "application/json" } });
+      if (response.ok) {
+        const data = await response.json();
+        const foods = Array.isArray(data?.foods) ? data.foods : [];
+        const exact = foods.find((food: any) => normalizeIngredient(food.description || "") === key);
+        const chosen = exact || foods[0];
+        if (chosen) {
+          knowledge.foodComposition = {
+            fdcId: chosen.fdcId,
+            description: chosen.description || null,
+            dataType: chosen.dataType || null,
+            brandOwner: chosen.brandOwner || null,
+            nutrients: (chosen.foodNutrients || []).slice(0, 40).map((n: any) => ({ name: n.nutrientName || n.name || null, amount: n.value ?? n.amount ?? null, unit: n.unitName || n.unit || null })).filter((n: any) => n.name)
+          };
+          sources.push({ name: "USDA FoodData Central", url: "https://fdc.nal.usda.gov/food-details/" + chosen.fdcId + "/nutrients", type: "food_composition", license: "CC0 1.0" });
+        }
+      }
+    }
+  } catch (error) { console.warn("USDA FoodData Central lookup unavailable:", error); }
+
   // Open Food Facts taxonomy contributes ingredient names, synonyms and taxonomy descriptions.
   try {
     const suggestUrl = "https://world.openfoodfacts.org/api/v3/taxonomy_suggestions?tagtype=ingredients&string=" + encodeURIComponent(clean) + "&lc=en&get_synonyms=1";
@@ -99,12 +125,21 @@ async function researchIngredient(name: string) {
     }
   } catch (error) { console.warn("Open Food Facts taxonomy lookup unavailable:", error); }
 
-  if (sources.length) {
-    knowledge.status = "matched";
+  // Official regulatory/scientific portals are linked for transparent follow-up.
+  // These are NOT parsed permissions or a substitute for the underlying documents.
+  knowledge.regulatoryReferences = [
+    { name: "EFSA OpenFoodTox 3.0", status: "official_dataset_portal", url: "https://www.efsa.europa.eu/en/data-report/chemical-hazards-database-openfoodtox", coverage: "Substance characterisation, study results, reference points and toxicological reference values.", limitation: "EFSA currently distributes OpenFoodTox 3.0 as downloadable Excel/IUCLID datasets and dashboards; this integration does not yet ingest or query those files directly." },
+    { name: "Codex GSFA Online", status: "official_search_portal", url: "https://www.fao.org/fao-who-codexalimentarius/codex-texts/dbs/gsfa/en/", coverage: "Additive provisions by additive, INS number, functional class and food category.", limitation: "Codex provisions are category- and condition-specific. A portal link is not confirmation that an additive is permitted in this product or in India." },
+    { name: "JECFA additive specifications", status: "official_search_portal", url: "https://www.fao.org/food/food-safety-quality/scientific-advice/jecfa/jecfa-additives/en/", coverage: "Specifications for food additives evaluated by JECFA.", limitation: "Specifications and toxicological evaluations do not establish product dose or national permission." },
+    { name: "FSSAI Food Products Standards and Food Additives Compendium", status: "official_india_regulatory_portal", url: "https://fssai.gov.in/food-law/regulations/compendium/food-products-standards", coverage: "Indian food-category standards and food-additive provisions, including consolidated chapters and amendments.", limitation: "The compendium itself says it is a ready-reference and not a legal document; original Gazette notifications prevail. No automated category-specific permission determination is made here." }
+  ];
+
+  if (sources.length || knowledge.regulatoryReferences.length) {
+    knowledge.status = sources.length ? "matched" : "reference_portals_only";
     knowledge.persisted = await writeIngredientCache(key, clean, knowledge);
   } else {
     knowledge.status = "unavailable";
-    knowledge.note = "No matching record was returned by the connected reference sources. This is not evidence that the ingredient is unsafe or does not exist.";
+    knowledge.note = "No matching structured record was returned by the connected lookup sources. Official reference portals are listed separately where relevant. This is not evidence that the ingredient is unsafe or does not exist.";
     knowledge.persisted = false;
   }
   return knowledge;
