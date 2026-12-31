@@ -23,6 +23,7 @@ const ORANGE = '#FF7518';
 const MUTED = '#96949a';
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://zgdltiejwlgbdajgscon.supabase.co';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_7jJKGM01d1i0_rBDi_BtrQ_cnMxIuQP';
+const ANDROID_DOWNLOAD_URL = 'https://github.com/Azzurone/FOODiT/releases/latest/download/FOODDiT.apk';
 const tabs = [
   { key: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { key: 'Scan', label: 'Scan', icon: 'scan-outline', activeIcon: 'scan' },
@@ -67,6 +68,20 @@ function HomeScreen({ onScan, onInsight }) {
         <Text style={styles.homeScanTitle}>Look closer.{ '\n' }Know better.</Text>
         <View style={styles.homeScanBottom}><Text style={styles.homeScanAction}>Scan a food label</Text><View style={styles.homeScanArrow}><Ionicons name="arrow-up-right" size={20} color="#fff" /></View></View>
       </Pressable>
+      {Platform.OS === 'web' && (
+        <View style={{ marginTop: 18, padding: 18, borderRadius: 22, backgroundColor: '#171619', borderWidth: 1, borderColor: '#302d32' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
+            <Ionicons name="phone-portrait-outline" size={17} color={ORANGE} />
+            <Text style={{ marginLeft: 8, color: ORANGE, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 }}>THE FULL ANDROID EXPERIENCE</Text>
+          </View>
+          <Text style={{ color: '#fff', fontSize: 19, fontWeight: '800', marginBottom: 5 }}>Get FOODDiT for Android.</Text>
+          <Text style={{ color: '#aaa6ad', fontSize: 12, lineHeight: 18, marginBottom: 15 }}>Install the app for native camera access and device features.</Text>
+          <Pressable onPress={() => Linking.openURL(ANDROID_DOWNLOAD_URL)} accessibilityRole="link" style={({ pressed }) => [{ minHeight: 48, borderRadius: 14, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.82 : 1 }]}>
+            <Ionicons name="download-outline" size={18} color="#190e09" />
+            <Text style={{ color: '#190e09', fontSize: 13, fontWeight: '900', marginLeft: 8 }}>Download Android APK</Text>
+          </Pressable>
+        </View>
+      )}
       <View style={styles.homeSectionHead}><View><Text style={styles.homeSectionKicker}>WHAT YOU CAN DISCOVER</Text><Text style={styles.homeSectionTitle}>The full picture.</Text></View><Ionicons name="sparkles-outline" size={21} color={ORANGE} /></View>
       <View style={styles.homeFeatureGrid}>
         {insights.map((item) => (
