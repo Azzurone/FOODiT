@@ -26,7 +26,11 @@
       "package": "com.azzurone.fooddit",
       "permissions": [
         "CAMERA"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "assets/fooddit-mark.png",
+        "backgroundColor": "#09090A"
+      }
     },
     "plugins": [
       [
@@ -37,6 +41,7 @@
         }
       ]
     ],
-    "owner": "azzurone"
+    "owner": "azzurone",
+    "icon": "assets/fooddit-mark.png"
   }
 }

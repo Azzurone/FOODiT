@@ -37,7 +37,12 @@ const tabs = [
 ];
 
 function Brand() {
-  return <Text accessibilityLabel="FOODDiT" style={styles.brand}>FOOD<Text style={styles.brandOrange}>DiT</Text></Text>;
+  return (
+    <View accessibilityLabel="FOODDiT" accessibilityRole="image" style={styles.brandLockup}>
+      <Image source={require('./assets/fooddit-mark.png')} style={styles.brandMark} resizeMode="contain" />
+      <Text style={styles.brand}>FOOD<Text style={styles.brandOrange}>DiT</Text></Text>
+    </View>
+  );
 }
 
 function Eyebrow({ children, dot = false }) {
@@ -750,6 +755,8 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#09090a' },
   screen: { flex: 1 },
   header: { height: 59, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.07)', backgroundColor: '#101012' },
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  brandMark: { width: 31, height: 31, borderRadius: 9 },
   brand: { color: '#f8f7f5', fontSize: 25, fontWeight: '800', letterSpacing: -1.8 },
   brandOrange: { color: ORANGE },
   avatar: { width: 37, height: 37, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: '#1b1b1d', alignItems: 'center', justifyContent: 'center' },
