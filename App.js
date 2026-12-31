@@ -446,66 +446,107 @@ const discoveryFeatures = [
 function FeatureToolScreen({ item, savedProducts, onBack, onScan }) {
   const [firstId, setFirstId] = useState('');
   const [secondId, setSecondId] = useState('');
+  const [selectedId, setSelectedId] = useState(savedProducts[0]?.id || '');
   const [claim, setClaim] = useState('High protein');
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
   const first = savedProducts.find(p => p.id === firstId);
   const second = savedProducts.find(p => p.id === secondId);
+  const selected = savedProducts.find(p => p.id === selectedId);
+  const analysis = selected?.analysis || {};
+  const isCompare = item.title === 'Product Compare' || item.title === 'Label Change Detection';
+  const isClaim = item.title === 'Claim Check';
+  const isDNA = item.title === 'Product DNA';
+  const isGraph = item.title === 'Ingredient Graph';
+  const isAsk = item.title === 'Ask FOODDiT';
+  const isScore = item.title === 'Evidence Scorecard';
   const claims = ['High protein', 'Low sugar', 'No added sugar', 'High fibre', 'Low sodium', 'Natural'];
   function valuesFor(product, nutrient) {
     return (product?.analysis?.nutrition || []).filter(n => (n.nutrient || '').toLowerCase() === nutrient.toLowerCase());
   }
-  function checkClaim(product, selected) {
+  function parseNumber(value) {
+    const match = String(value ?? '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+    return match ? Number(match[0]) : null;
+  }
+  function checkClaim(product, selectedClaim) {
     if (!product) return 'Save a label report first.';
     const a = product.analysis || {};
     const nutrition = a.nutrition || [];
     const joined = (a.summary || '') + ' ' + (a.ingredients || []).map(x => x.name).join(' ') + ' ' + nutrition.map(x => x.nutrient+' '+x.value+' '+x.basis).join(' ');
     const lower = joined.toLowerCase();
-    const sugar = nutrition.find(x => /sugars|sugar/.test((x.nutrient || '').toLowerCase()));
-    const protein = nutrition.find(x => /protein/.test((x.nutrient || '').toLowerCase()));
-    const fibre = nutrition.find(x => /fibre|fiber/.test((x.nutrient || '').toLowerCase()));
-    const sodium = nutrition.find(x => /sodium/.test((x.nutrient || '').toLowerCase()));
-    if (selected === 'High protein') return protein ? 'Protein is declared as ' + protein.value + ' (' + (protein.basis || 'basis not stated') + '). A legal “high protein” claim needs the applicable local threshold and correct basis; this label extract alone cannot certify it.' : 'No protein value was extracted. The claim cannot be checked from this report.';
-    if (selected === 'Low sugar' || selected === 'No added sugar') return sugar ? 'Declared sugars: ' + sugar.value + ' (' + (sugar.basis || 'basis not stated') + '). This does not establish “low sugar” or “no added sugar”; those claims have different legal criteria.' : 'No sugar value was extracted. The claim cannot be checked from this report.';
-    if (selected === 'High fibre') return fibre ? 'Declared fibre: ' + fibre.value + ' (' + (fibre.basis || 'basis not stated') + '). The applicable threshold and basis still need regulatory verification.' : 'No fibre value was extracted. The claim cannot be checked from this report.';
-    if (selected === 'Low sodium') return sodium ? 'Declared sodium: ' + sodium.value + ' (' + (sodium.basis || 'basis not stated') + '). This report does not verify the applicable regulatory threshold.' : 'No sodium value was extracted. The claim cannot be checked from this report.';
-    return /natural|naturally/.test(lower) ? 'The word appears in the extracted product text, but “natural” has no universal meaning. This is not proof of the claim.' : 'The report does not contain enough label evidence to assess this claim.';
+    const find = pattern => nutrition.find(n => pattern.test((n.nutrient || '').toLowerCase()));
+    const nutrient = selectedClaim === 'High protein' ? find(/protein/) :
+      selectedClaim === 'High fibre' ? find(/fibre|fiber/) :
+      selectedClaim === 'Low sodium' ? find(/sodium/) : find(/total sugars|sugars|sugar/);
+    if (selectedClaim === 'Natural') return /natural|naturally/.test(lower) ? 'The wording appears in the extracted text. That does not prove the claim or establish compliance.' : 'The wording was not found in the extracted report.';
+    if (!nutrient) return 'The required nutrient value was not extracted. This claim cannot be assessed from the saved report.';
+    return 'Extracted value: ' + nutrient.value + ' (' + (nutrient.basis || 'serving basis not stated') + '). FOODDiT has not verified the current FSSAI threshold or the full legal conditions for this claim, so this is evidence display, not a pass/fail verdict.';
   }
-  const isCompare = item.title === 'Product Compare' || item.title === 'Label Change Detection';
-  const isClaim = item.title === 'Claim Check';
+  function answerQuestion() {
+    const q = question.trim().toLowerCase();
+    if (!q) { setAnswer('Enter a question about this saved label.'); return; }
+    const ingredients = analysis.ingredients || [];
+    const nutrition = analysis.nutrition || [];
+    const haystack = [analysis.productName, analysis.summary, ...ingredients.map(x => x.name), ...nutrition.map(x => x.nutrient + ' ' + x.value + ' ' + x.basis), ...(analysis.allergens || []), ...(analysis.precautionaryStatements || []), analysis.storageInstructions].filter(Boolean).join(' · ');
+    const terms = q.split(/[^a-z0-9]+/).filter(x => x.length > 3);
+    const matches = terms.filter(term => haystack.toLowerCase().includes(term));
+    if (/allergen|allergy|contains/.test(q)) setAnswer('Declared allergen information extracted: ' + ((analysis.allergens || []).join(', ') || 'No allergen was extracted') + '. Precautionary statements: ' + ((analysis.precautionaryStatements || []).join(', ') || 'None extracted') + '. This is not a guarantee of absence; check the physical package.');
+    else if (/ingredient|additive|preservative/.test(q)) setAnswer(ingredients.length ? ingredients.map(x => x.name + (x.purpose ? ' — ' + x.purpose : '')).join('\n') + '\nOnly the listed purpose/evidence fields are available in this saved report; missing evidence is not inferred.' : 'No ingredient list was extracted.');
+    else if (/nutrition|sugar|protein|fat|sodium|calor|fibre|fiber/.test(q)) setAnswer(nutrition.length ? nutrition.map(x => x.nutrient + ': ' + x.value + (x.basis ? ' (' + x.basis + ')' : '')).join('\n') : 'No nutrition values were extracted.');
+    else if (/store|storage|expire|expiry|date/.test(q)) setAnswer('Storage: ' + (analysis.storageInstructions || 'Not extracted') + '\nDate information: ' + (analysis.dateInformation || 'Not extracted') + '\nA photo cannot establish whether a product is currently safe or fresh.');
+    else setAnswer(matches.length ? 'Relevant extracted text: ' + matches.join(', ') + '. Product summary: ' + (analysis.summary || 'Not available') + '. I can only answer from the saved label extraction here; no new web research is performed in this question tool.' : 'I could not find enough relevant information in this saved label. The report does not support a reliable answer.');
+  }
+  const ingredients = analysis.ingredients || [];
+  const sources = ingredients.flatMap(x => x.onlineResearch?.sources || []);
+  const completeness = ['ingredients', 'nutrition', 'allergens', 'storageInstructions', 'dateInformation'].filter(k => {
+    const v = analysis[k]; return Array.isArray(v) ? v.length > 0 : Boolean(v);
+  }).length;
+  const confidence = Number(analysis.extractionConfidence);
+  const scoreRows = [
+    ['Label coverage', completeness + ' of 5 information groups extracted', completeness, 5],
+    ['Extraction confidence', Number.isFinite(confidence) ? confidence + '%' : 'Not supplied', Number.isFinite(confidence) ? confidence : null, 100],
+    ['Ingredient research', sources.length + ' source records attached', sources.length, Math.max(1, ingredients.length * 2)],
+    ['Declared allergen data', (analysis.allergens || []).length + ' allergen entries; absence is not proof of absence', null, null],
+  ];
   return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <AnimatedPressable onPress={onBack} style={styles.backButton}><Ionicons name="arrow-back" size={17} color={ORANGE}/><Text style={styles.backText}>Explore</Text></AnimatedPressable>
     <Eyebrow dot>FOODDiT TOOL</Eyebrow>
     <Text style={styles.heroTitle}>{item.title}</Text>
-    <Text style={styles.detailBody}>{isCompare ? 'Compare reports you have saved on this device. Missing label values are shown as unavailable, never treated as zero.' : isClaim ? 'Screen a marketing claim against extracted package information. This is an evidence check, not regulatory certification.' : item.body}</Text>
-    {isCompare && savedProducts.length < 2 ? <View style={styles.pantryCard}>
-      <Text style={styles.discoveryTitle}>Two saved reports are required.</Text>
-      <Text style={styles.nearbyMapText}>Scan and save at least two products to compare their declared label data.</Text>
-      <PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan}/>
+    <Text style={styles.detailBody}>{isCompare ? (item.title === 'Label Change Detection' ? 'Compare two saved scans of the same product. Differences are based only on extracted text and values.' : 'Compare extracted package information. Values are not silently converted when units or serving bases differ.') : isClaim ? 'Review what the package declares. This tool does not certify legal compliance.' : isDNA ? 'A structured profile assembled from your saved label extraction and any attached research.' : isGraph ? 'Ingredient connections available in the saved report. Missing relationships are not invented.' : isAsk ? 'Ask a question using information already extracted from the saved label.' : isScore ? 'A transparent report-quality scorecard, not a health rating or product recommendation.' : item.body}</Text>
+    {savedProducts.length === 0 ? <View style={styles.pantryCard}><Text style={styles.discoveryTitle}>No saved reports yet.</Text><Text style={styles.nearbyMapText}>Scan and save a label to use this tool.</Text><PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan}/></View> : null}
+    {(isDNA || isGraph || isAsk || isScore || isClaim) && savedProducts.length > 0 ? <View style={styles.pantryCard}>
+      <Text style={styles.reportHeading}>SELECT SAVED PRODUCT</Text>
+      {savedProducts.map(p => <AnimatedPressable key={p.id} onPress={() => {setSelectedId(p.id);setAnswer('');}} style={[styles.compareChoice, selectedId===p.id&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={selectedId===p.id?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
     </View> : null}
     {isCompare && savedProducts.length >= 2 ? <View style={styles.pantryCard}>
-      <Text style={styles.reportHeading}>FIRST PRODUCT</Text>
-      {savedProducts.map(p => <AnimatedPressable key={'a'+p.id} onPress={() => setFirstId(p.id)} style={[styles.compareChoice, firstId === p.id && styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={firstId === p.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
-      <Text style={styles.reportHeading}>SECOND PRODUCT</Text>
-      {savedProducts.map(p => <AnimatedPressable key={'b'+p.id} onPress={() => setSecondId(p.id)} style={[styles.compareChoice, secondId === p.id && styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={secondId === p.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
+      <Text style={styles.reportHeading}>{item.title === 'Label Change Detection' ? 'EARLIER / FIRST SCAN' : 'FIRST PRODUCT'}</Text>
+      {savedProducts.map(p => <AnimatedPressable key={'a'+p.id} onPress={() => setFirstId(p.id)} style={[styles.compareChoice,firstId===p.id&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={firstId===p.id?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
+      <Text style={styles.reportHeading}>{item.title === 'Label Change Detection' ? 'LATER / SECOND SCAN' : 'SECOND PRODUCT'}</Text>
+      {savedProducts.map(p => <AnimatedPressable key={'b'+p.id} onPress={() => setSecondId(p.id)} style={[styles.compareChoice,secondId===p.id&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{p.productName}</Text><Ionicons name={secondId===p.id?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
       {first && second && first.id !== second.id ? <View>
-        <Text style={styles.reportHeading}>LABEL COMPARISON</Text>
+        <Text style={styles.reportHeading}>NUTRITION DIFFERENCES</Text>
         {['Energy','Calories','Protein','Carbohydrate','Total sugars','Added sugars','Total fat','Saturated fat','Fibre','Sodium','Salt'].map(n => {
-          const a=valuesFor(first,n), b=valuesFor(second,n);
-          return <View key={n} style={styles.compareRow}><Text style={styles.compareMetric}>{n}</Text><Text style={styles.compareValue}>{a[0] ? a[0].value+' · '+(a[0].basis||'') : 'Not declared'}</Text><Text style={styles.compareValue}>{b[0] ? b[0].value+' · '+(b[0].basis||'') : 'Not declared'}</Text></View>;
+          const a=valuesFor(first,n)[0], b=valuesFor(second,n)[0];
+          const sameBasis = a && b && String(a.basis||'').trim().toLowerCase()===String(b.basis||'').trim().toLowerCase();
+          const av=parseNumber(a?.value), bv=parseNumber(b?.value);
+          const diff=sameBasis && av!==null && bv!==null ? bv-av : null;
+          return <View key={n} style={styles.compareRow}><Text style={styles.compareMetric}>{n}</Text><Text style={styles.compareValue}>{first.productName}: {a ? a.value+' · '+(a.basis||'basis not stated') : 'Not declared'}</Text><Text style={styles.compareValue}>{second.productName}: {b ? b.value+' · '+(b.basis||'basis not stated') : 'Not declared'}</Text><Text style={styles.nearbyDisclaimer}>{diff===null ? 'Difference not calculated: values or matching bases unavailable.' : 'Change from first to second: '+(diff>0?'+':'')+diff}</Text></View>;
         })}
-        <Text style={styles.reportHeading}>ALLERGEN DECLARATIONS</Text>
-        <Text style={styles.reportLine}>{first.productName}: {(first.analysis?.allergens || []).concat(first.analysis?.precautionaryStatements || []).join(', ') || 'None extracted; check the physical package.'}</Text>
-        <Text style={styles.reportLine}>{second.productName}: {(second.analysis?.allergens || []).concat(second.analysis?.precautionaryStatements || []).join(', ') || 'None extracted; check the physical package.'}</Text>
-        <Text style={styles.reportSafety}>Values are copied from saved label extractions. Only compare values with matching units and serving bases. This tool does not determine which product is healthier or suitable for a medical condition.</Text>
-      </View> : <Text style={styles.nearbyDisclaimer}>Choose two different products to see their extracted values side by side.</Text>}
+        <Text style={styles.reportHeading}>INGREDIENT LIST CHANGES</Text>
+        {(() => {const names=p=>(p.analysis?.ingredients||[]).map(x=>String(x.name||'').trim().toLowerCase()).filter(Boolean);const aa=names(first),bb=names(second);return <Text style={styles.reportLine}>Added: {bb.filter(x=>!aa.includes(x)).join(', ')||'None detected'}{"\n"}Removed: {aa.filter(x=>!bb.includes(x)).join(', ')||'None detected'}{"\n"}Allergen declarations: {JSON.stringify(first.analysis?.allergens||[])} → {JSON.stringify(second.analysis?.allergens||[])}</Text>;})()}
+        <Text style={styles.reportSafety}>Differences can reflect OCR or extraction errors. Confirm them against both physical packages. Numeric differences are calculated only when the extracted serving bases match; unit equivalence is not assumed.</Text>
+      </View> : <Text style={styles.nearbyDisclaimer}>Choose two different saved reports.</Text>}
     </View> : null}
-    {isClaim && <View style={styles.pantryCard}>
-      <Text style={styles.reportHeading}>SELECT A CLAIM</Text>
-      {claims.map(c => <AnimatedPressable key={c} onPress={() => setClaim(c)} style={[styles.compareChoice,claim===c&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{c}</Text><Ionicons name={claim===c?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}
-      <Text style={styles.reportHeading}>CHECK AGAINST SAVED LABEL</Text>
-      {savedProducts.length ? savedProducts.map(p => <View key={p.id} style={{marginTop:12}}><Text style={styles.discoveryTitle}>{p.productName}</Text><Text style={styles.nearbyMapText}>{checkClaim(p,claim)}</Text></View>) : <Text style={styles.nearbyMapText}>Save a label report first. No product data is available yet.</Text>}
-      <Text style={styles.reportSafety}>This is a preliminary label-evidence screen. It does not establish legal compliance. Claims must be checked against current FSSAI rules and the complete package.</Text>
-    </View>}
-    {!isCompare && !isClaim && <View style={styles.pantryCard}><Text style={styles.discoveryTitle}>Requires a saved label report.</Text><Text style={styles.nearbyMapText}>Scan and save a product to use this tool. External evidence and product databases are not connected yet.</Text><PrimaryButton title="Scan a product" icon="scan-outline" onPress={onScan}/></View>}
+    {isClaim && selected ? <View style={styles.pantryCard}><Text style={styles.reportHeading}>SELECT A CLAIM</Text>{claims.map(c=><AnimatedPressable key={c} onPress={()=>setClaim(c)} style={[styles.compareChoice,claim===c&&styles.compareChoiceActive]}><Text style={styles.discoveryTitle}>{c}</Text><Ionicons name={claim===c?'radio-button-on':'radio-button-off'} size={18} color={ORANGE}/></AnimatedPressable>)}<Text style={styles.reportHeading}>LABEL EVIDENCE</Text><Text style={styles.nearbyMapText}>{checkClaim(selected,claim)}</Text><Text style={styles.reportSafety}>No legal threshold database is connected to this check. Do not interpret this as a regulatory pass or fail.</Text></View> : null}
+    {isDNA && selected ? <View style={styles.pantryCard}>
+      <Text style={styles.reportHeading}>PRODUCT IDENTITY</Text><Text style={styles.discoveryTitle}>{selected.productName}</Text><Text style={styles.nearbyDisclaimer}>Saved {new Date(selected.savedAt).toLocaleString()}</Text>
+      <Text style={styles.reportHeading}>PROFILE</Text>
+      {[['Summary',analysis.summary],['Ingredients',ingredients.map(x=>x.name).join(', ')],['Nutrition', (analysis.nutrition||[]).map(x=>x.nutrient+': '+x.value+(x.basis?' ('+x.basis+')':'')).join('\n')],['Allergens',(analysis.allergens||[]).join(', ')],['Precautionary statements',(analysis.precautionaryStatements||[]).join(', ')],['Storage',analysis.storageInstructions],['Date information',analysis.dateInformation],['Extraction confidence',analysis.extractionConfidence],['Unclear or missing',(analysis.unclearOrMissing||[]).join(', ')]].map(([label,value])=><View key={label} style={styles.compareRow}><Text style={styles.compareMetric}>{label.toUpperCase()}</Text><Text style={styles.compareValue}>{value===undefined||value===null||value===''?'Not available in saved report':String(value)}</Text></View>)}
+      <Text style={styles.reportSafety}>This profile reflects extracted label content. It does not independently authenticate the manufacturer, origin, batch or product identity.</Text>
+    </View> : null}
+    {isGraph && selected ? <View style={styles.pantryCard}><Text style={styles.reportHeading}>INGREDIENT CONNECTIONS</Text>{ingredients.length ? ingredients.map((x,i)=><View key={i} style={styles.compareRow}><Text style={styles.discoveryTitle}>{x.name}</Text><Text style={styles.nearbyMapText}>Function: {x.purpose||'Not established in this report'}</Text><Text style={styles.nearbyDisclaimer}>Evidence: {x.evidence||'No evidence summary attached'}</Text>{x.onlineResearch ? <Text style={styles.nearbyDisclaimer}>Research status: {x.onlineResearch.status||'Returned'} · Sources: {(x.onlineResearch.sources||[]).map(y=>y.name||y.title||'Source').join(', ')||'No named source'}</Text> : <Text style={styles.nearbyDisclaimer}>No online research record attached.</Text>}</View>) : <Text style={styles.nearbyMapText}>No ingredients were extracted.</Text>}<Text style={styles.reportSafety}>This is currently an ingredient evidence list, not a graph of proven biological interactions. Similar names do not establish interaction or effect.</Text></View> : null}
+    {isAsk && selected ? <View style={styles.pantryCard}><Text style={styles.reportHeading}>ASK ABOUT THIS LABEL</Text><TextInput value={question} onChangeText={setQuestion} placeholder="e.g. What allergens are declared?" placeholderTextColor="#77747b" multiline style={{minHeight:54,padding:13,borderRadius:12,backgroundColor:'#101012',borderWidth:1,borderColor:'#343238',color:'#fff',textAlignVertical:'top'}}/><PrimaryButton title="Ask FOODDiT" icon="chatbubble-ellipses-outline" onPress={answerQuestion}/>{answer ? <View style={{marginTop:14}}><Text style={styles.reportHeading}>ANSWER FROM SAVED LABEL</Text><Text style={styles.nearbyMapText}>{answer}</Text></View> : null}<Text style={styles.reportSafety}>This first version answers from the saved report only. It does not perform live web research or provide medical advice.</Text></View> : null}
+    {isScore && selected ? <View style={styles.pantryCard}><Text style={styles.reportHeading}>EVIDENCE & COVERAGE SCORECARD</Text>{scoreRows.map(([label,detail,value,max])=><View key={label} style={styles.compareRow}><Text style={styles.compareMetric}>{label}</Text><Text style={styles.compareValue}>{detail}</Text>{value!==null ? <View style={{height:6,backgroundColor:'#343238',borderRadius:4,marginTop:8,overflow:'hidden'}}><View style={{height:6,width:(Math.max(0,Math.min(100,value/max*100))+'%'),backgroundColor:ORANGE,borderRadius:4}}/></View> : null}</View>)}<Text style={styles.reportSafety}>This scorecard measures report completeness and attached research only. It is not a nutritional quality, safety, or health score. A missing declaration is not evidence that a product is free of that substance.</Text></View> : null}
   </ScrollView>;
 }
 
