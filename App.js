@@ -220,7 +220,7 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
     const warnings = Array.isArray(analysisResult.precautionaryStatements) ? analysisResult.precautionaryStatements : [];
     const missing = Array.isArray(analysisResult.unclearOrMissing) ? analysisResult.unclearOrMissing : [];
     const parseAmount = value => {
-      const match = String(value || '').replace(/,/g, '').match(/-?[0-9]+(?:\\.[0-9]+)?/);
+      const match = String(value || '').replace(/,/g, '').match(/-?[0-9]+(?:[.][0-9]+)?/);
       return match ? Number(match[0]) : null;
     };
     const nutrientNumber = item => parseAmount(item.value);
