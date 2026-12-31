@@ -82,18 +82,32 @@ Confidence-labelled report
 Secrets belong in server-side environment variables. Never commit API keys or production credentials. The mobile app should call a secured backend for model inference and external data retrieval.
 
 
-## Gemini analysis backend setup
+## AI label analysis setup
 
-The scanner now calls a Supabase Edge Function. The Gemini API key stays on the server and is never included in the app bundle.
+FOODDiT uses a server-side vision model through a Supabase Edge Function. The mobile app sends a selected label image to Supabase; the provider key is never included in the app bundle or GitHub repository.
 
-1. Create a Supabase project (an adult should manage the account and any billing).
-2. In the Supabase project, open **Edge Functions** and create/deploy a function named `analyze-label` using `supabase/functions/analyze-label/index.ts`. The function requires JWT verification.
-3. In Supabase Edge Function secrets, add `GEMINI_API_KEY` with the Gemini API key. Never put this secret in GitHub, App.js, or an `EXPO_PUBLIC_*` variable.
-4. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add:
-   - `EXPO_PUBLIC_SUPABASE_URL`: the Supabase project URL.
-   - `EXPO_PUBLIC_SUPABASE_ANON_KEY`: the project's publishable/anon key (public client key only).
-5. Run the **Build and deploy FOODDiT web preview** workflow again so those public configuration variables are included in the web build.
+### Required setup
 
-The app sends a selected label image to the authenticated Edge Function. Gemini returns structured label extraction and interpretation. The app displays the extracted ingredients, nutrition, allergens, storage and uncertainty notes.
+An adult project administrator should manage the provider account, review its terms, obtain the required parent/guardian permissions for any minor users, and configure billing limits before enabling AI. OpenAI's terms require parent or legal guardian permission for users under 18. Apps serving minors also need age-appropriate safeguards and applicable privacy-law compliance.
 
-The current integration is an initial analysis pipeline, not a food-safety certification. Always verify details against the physical package. A photo cannot establish whether food is safe to eat. Add user authentication, per-user quotas/rate limits, and privacy controls before opening the service to wider public use.
+1. In Supabase, enable **Authentication → Providers → Anonymous Sign-ins**. The app uses anonymous Supabase sessions so the Edge Function can keep JWT verification enabled.
+2. Deploy `supabase/functions/analyze-label/index.ts` as the `analyze-label` Edge Function. Keep `verify_jwt = true` in `supabase/config.toml`.
+3. In Supabase **Edge Functions → Secrets**, add `OPENAI_API_KEY`. Optionally add `OPENAI_MODEL` (default: `gpt-4o-mini`). Never add the provider key to GitHub, App.js, or an `EXPO_PUBLIC_*` variable.
+4. Keep the existing Supabase project URL and publishable key in the app's public configuration. They are client identifiers, not provider secrets.
+5. Test with a non-sensitive packaged-food label. Confirm the returned values against the physical package.
+
+The current model call extracts structured information from the photo. It does not yet perform independent evidence retrieval, FSSAI rule verification, recall checks, or product-database matching. Those require separate trusted data integrations. The preliminary Claim Check in the app only screens extracted label text; it is not a legal compliance verdict.
+
+### Privacy and release requirements
+
+- Add clear consent before sending a label photo to the AI provider.
+- Explain retention and processing in a privacy notice; the function requests `store: false`.
+- Add per-user quotas, abuse protection, request-size limits, and monitoring before public release. Anonymous sign-in alone is not an abuse-control system.
+- Do not collect names, account details, faces, or unrelated personal information in label photos.
+- Keep food-allergy and medical decisions anchored to the complete physical package and qualified professional advice. The model must never certify food as safe.
+
+Official references:
+- OpenAI [Terms of Use](https://platform.openai.com/policies/terms-of-use/)
+- OpenAI [under-18 API guidance](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance)
+- OpenAI [image input documentation](https://developers.openai.com/api/docs/guides/images-vision)
+- OpenAI [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
