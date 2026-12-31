@@ -29,16 +29,17 @@ async function readIngredientCache(key: string) {
 }
 
 async function writeIngredientCache(key: string, name: string, knowledge: any) {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !knowledge) return;
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !knowledge) return false;
   try {
     const now = new Date();
     const expires = new Date(now.getTime() + CACHE_TTL_DAYS * 86400000);
-    await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/ingredient_knowledge?on_conflict=normalized_name", {
+    const response = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/ingredient_knowledge?on_conflict=normalized_name", {
       method: "POST",
       headers: { apikey: SERVICE_ROLE_KEY, Authorization: "Bearer " + SERVICE_ROLE_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ normalized_name: key, display_name: name, knowledge, sources: knowledge.sources || [], updated_at: now.toISOString(), expires_at: expires.toISOString() })
     });
-  } catch (error) { console.error("Ingredient cache write failed:", error); }
+    return response.ok;
+  } catch (error) { console.error("Ingredient cache write failed:", error); return false; }
 }
 
 const responseSchema = {
@@ -99,7 +100,7 @@ async function researchIngredient(name: string) {
   } catch (error) { console.warn("Open Food Facts taxonomy lookup unavailable:", error); }
 
   if (sources.length) knowledge.status = "matched";
-  await writeIngredientCache(key, clean, knowledge);
+  knowledge.persisted = await writeIngredientCache(key, clean, knowledge);
   return knowledge;
 }
 
