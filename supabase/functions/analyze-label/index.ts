@@ -134,12 +134,12 @@ async function researchIngredient(name: string) {
     { name: "FSSAI Food Products Standards and Food Additives Compendium", status: "official_india_regulatory_portal", url: "https://fssai.gov.in/food-law/regulations/compendium/food-products-standards", coverage: "Indian food-category standards and food-additive provisions, including consolidated chapters and amendments.", limitation: "The compendium itself says it is a ready-reference and not a legal document; original Gazette notifications prevail. No automated category-specific permission determination is made here." }
   ];
 
-  if (sources.length || knowledge.regulatoryReferences.length) {
-    knowledge.status = sources.length ? "matched" : "reference_portals_only";
+  if (sources.length) {
+    knowledge.status = "matched";
     knowledge.persisted = await writeIngredientCache(key, clean, knowledge);
   } else {
-    knowledge.status = "unavailable";
-    knowledge.note = "No matching structured record was returned by the connected lookup sources. Official reference portals are listed separately where relevant. This is not evidence that the ingredient is unsafe or does not exist.";
+    knowledge.status = "reference_portals_only";
+    knowledge.note = "No matching structured record was returned by the connected lookup sources. Official reference portals are listed separately; they have not been automatically queried for this ingredient.";
     knowledge.persisted = false;
   }
   return knowledge;
