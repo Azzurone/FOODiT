@@ -282,6 +282,55 @@ function ScanScreen({ image, onChoose, onPhoto, onPhotoError, onRemove, onManual
           <Text style={styles.resultsTitle}>{analysisResult.productName || 'Food label analysis'}</Text>
           <Text style={styles.resultsSubtitle}>{analysisResult.summary || 'Extracted information from the supplied label.'}</Text>
 
+          {analysisResult.productAssessment ? <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="shield-checkmark-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>FOODDiT product assessment</Text><Text style={styles.intelCardSub}>Evidence-aware interpretation · not a regulatory certification</Text></View></View>
+            <Text style={styles.intelTitle}>{analysisResult.productAssessment.verdict || 'Assessment incomplete'}</Text>
+            <Text style={styles.intelBody}>{analysisResult.productAssessment.foodditReview || 'There is not enough verified information to produce a product review.'}</Text>
+            <View style={{marginTop:12,padding:12,borderRadius:12,backgroundColor:'#211f22',borderWidth:1,borderColor:'#39353b'}}>
+              <Text style={[styles.intelTitle,{color:ORANGE}]}>FOODDiT SAFE · {String(analysisResult.productAssessment.safetyStatus || 'insufficient_information').replace(/_/g,' ').toUpperCase()}</Text>
+              <Text style={styles.intelBody}>{analysisResult.productAssessment.safetyReason || 'The available label information is insufficient for a safety conclusion.'}</Text>
+              <Text style={styles.intelMeta}>Assessment confidence: {analysisResult.productAssessment.confidence || 'low'}</Text>
+            </View>
+            {analysisResult.productAssessment.fieldReview ? <><Text style={[styles.reportHeading,{marginTop:15}]}>FIELD REVIEW · DESK-BASED</Text><Text style={styles.intelBody}>{analysisResult.productAssessment.fieldReview}</Text><Text style={styles.intelMeta}>This is a desk review of the supplied label, not a physical product test.</Text></> : null}
+            {(analysisResult.productAssessment.positives || []).map((x,i)=><View key={'pa'+i} style={styles.insightBulletRow}><Ionicons name="checkmark-circle-outline" size={16} color="#8bd5a5"/><Text style={[styles.intelBody,{flex:1,marginTop:0}]}>{x}</Text></View>)}
+            {(analysisResult.productAssessment.considerations || []).map((x,i)=><View key={'pc'+i} style={styles.insightBulletRow}><Ionicons name="information-circle-outline" size={16} color={ORANGE}/><Text style={[styles.intelBody,{flex:1,marginTop:0}]}>{x}</Text></View>)}
+          </View> : null}
+
+          {Array.isArray(analysisResult.nutrientInsights) && analysisResult.nutrientInsights.length ? <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="pulse-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>What the nutrients do</Text><Text style={styles.intelCardSub}>Body roles, possible benefits and considerations</Text></View></View>
+            {analysisResult.nutrientInsights.map((x,i)=>{
+              const amount=String(x.amountFromLabel || 'Amount not established');
+              const level=String(x.evidenceLevel || 'Not assessed').toUpperCase();
+              return <View key={'ni'+i} style={{paddingVertical:12,borderBottomWidth:i===analysisResult.nutrientInsights.length-1?0:1,borderBottomColor:'#343137'}}>
+                <View style={styles.nutritionChartTop}><Text style={styles.intelTitle}>{x.nutrient || 'Nutrient'}</Text><Text style={styles.nutritionChartValue}>{amount}</Text></View>
+                {x.bodyRole ? <Text style={styles.intelBody}>What it does: {x.bodyRole}</Text> : null}
+                {x.potentialBenefits ? <Text style={styles.intelBody}>Potential contribution: {x.potentialBenefits}</Text> : null}
+                {x.considerations ? <Text style={styles.intelBody}>Considerations: {x.considerations}</Text> : null}
+                <Text style={styles.intelMeta}>Evidence: {level}{x.caveat ? ' · '+x.caveat : ''}</Text>
+                {(x.sources || []).map((src,j)=><Text key={'nis'+j} style={styles.intelMeta}>{src.name || 'Source'}{src.url ? ' · '+src.url : ''}</Text>)}
+              </View>;
+            })}
+            <Text style={styles.intelFootnote}>A nutrient's role in the body does not mean this product provides a meaningful amount. Amounts and serving basis come from the label; effects depend on overall diet and context.</Text>
+          </View> : null}
+
+          {Array.isArray(analysisResult.ingredientEffects) && analysisResult.ingredientEffects.length ? <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="flask-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>What the ingredients mean</Text><Text style={styles.intelCardSub}>Food function versus possible body effects</Text></View></View>
+            {analysisResult.ingredientEffects.map((x,i)=><View key={'ie'+i} style={{paddingVertical:12,borderBottomWidth:i===analysisResult.ingredientEffects.length-1?0:1,borderBottomColor:'#343137'}}>
+              <Text style={styles.intelTitle}>{x.ingredient || 'Ingredient'} <Text style={styles.intelMeta}>· {x.amountInProduct || 'Amount not disclosed'}</Text></Text>
+              {x.foodFunction ? <Text style={styles.intelBody}>In the product: {x.foodFunction}</Text> : null}
+              {x.bodyEffect ? <Text style={styles.intelBody}>In the body: {x.bodyEffect}</Text> : null}
+              {x.whatItDoesNotMean ? <Text style={styles.intelBody}>What this does not mean: {x.whatItDoesNotMean}</Text> : null}
+              {x.considerations ? <Text style={styles.intelBody}>Considerations: {x.considerations}</Text> : null}
+              <Text style={styles.intelMeta}>Evidence: {String(x.evidenceLevel || 'uncertain').toUpperCase()}{x.caveat ? ' · '+x.caveat : ''}</Text>
+              {(x.sources || []).map((src,j)=><Text key={'ies'+j} style={styles.intelMeta}>{src.name || 'Source'}{src.url ? ' · '+src.url : ''}</Text>)}
+            </View>)}
+          </View> : null}
+
+          <View style={styles.intelCard}>
+            <View style={styles.intelCardHead}><View style={styles.intelIcon}><Ionicons name="chatbubbles-outline" size={18} color={ORANGE}/></View><View style={{flex:1}}><Text style={styles.intelCardTitle}>Customer reviews</Text><Text style={styles.intelCardSub}>Independent public feedback</Text></View></View>
+            <Text style={styles.intelBody}>Live retailer and customer-review sources are not connected yet. FOODDiT will not invent ratings, testimonials or review summaries. Product-specific reviews will appear here only when a verifiable source is available.</Text>
+          </View>
+
           <View style={styles.dashboardGrid}>
             {[
               {label:'NUTRIENTS',value:nutrition.length,icon:'stats-chart-outline'},
